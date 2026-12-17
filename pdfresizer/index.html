@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pengubah Ukuran Kertas PDF (F4, A4, Legal, Letter)</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- PDF-Lib untuk memodifikasi & membuat file PDF client-side -->
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  
+  <!-- PDF.js untuk rendering live preview halaman PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#fff7ed',
+              100: '#ffedd5',
+              200: '#fed7aa',
+              300: '#fdba74',
+              400: '#fb923c',
+              500: '#f97316',
+              600: '#ea580c', // Oranye Tua Utama
+              700: '#c2410c', // Oranye Tua Hover
+              800: '#9a3412',
+              900: '#7c2d12',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom Scrollbar yang bersih */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f8fafc;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Pola latar belakang area preview (grid titik halus) */
+    .preview-workspace {
+      background-color: #f1f5f9;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    /* Custom Range Slider Oranye Tua */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      background: #e2e8f0;
+      height: 0.375rem;
+      border-radius: 9999px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -5px;
+      background-color: #ea580c;
+      height: 1rem;
+      width: 1rem;
+      border-radius: 9999px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      background-color: #c2410c;
+      transform: scale(1.1);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col selection:bg-brand-100 selection:text-brand-800">
+
+  <!-- Header / Navbar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shadow-brand-600/20">
+          <i data-lucide="file-sliders" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">PDF Paper Resizer</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">Ubah Ukuran Kertas PDF ke F4, A4, Legal & Letter Secara Lokal</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <span class="hidden md:inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          100% Client-Side (Aman & Privat)
+        </span>
+        <button id="btnResetAll" type="button" class="hidden items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-600 hover:text-brand-600 bg-white hover:bg-brand-50 border border-slate-200 hover:border-brand-200 px-3 py-2 rounded-lg transition-colors">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span>Ganti File</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast / Notification Banner -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 flex flex-col">
+    
+    <!-- State 1: Empty / Upload Area -->
+    <section id="uploadSection" class="flex-1 flex items-center justify-center py-8">
+      <div class="w-full max-w-2xl">
+        <div id="dropZone" class="bg-white border-2 border-dashed border-slate-300 hover:border-brand-500 rounded-2xl p-8 sm:p-12 text-center transition-all cursor-pointer shadow-sm hover:shadow-md group">
+          <input type="file" id="pdfFileInput" accept="application/pdf,.pdf" class="hidden" />
+          
+          <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-brand-50 text-brand-600 group-hover:bg-brand-600 group-hover:text-white flex items-center justify-center transition-colors">
+            <i data-lucide="file-up" class="w-8 h-8"></i>
+          </div>
+          
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mb-2">Pilih atau Tarik File PDF ke Sini</h2>
+          <p class="text-sm text-slate-500 max-w-md mx-auto mb-6">
+            Ubah ukuran dokumen PDF Anda ke standar <span class="font-semibold text-slate-700">F4 / Folio (215 × 330 mm)</span>, A4, Legal, Letter, atau ukuran kustom dengan presisi penuh.
+          </p>
+          
+          <button type="button" onclick="document.getElementById('pdfFileInput').click()" class="inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm px-6 py-3 rounded-xl shadow-sm shadow-brand-600/25 transition-all">
+            <i data-lucide="folder-open" class="w-4 h-4"></i>
+            <span>Pilih File PDF dari Perangkat</span>
+          </button>
+          
+          <div class="mt-8 pt-6 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-500">
+            <div class="flex items-center justify-center gap-1.5">
+              <i data-lucide="lock" class="w-3.5 h-3.5 text-brand-600"></i>
+              <span>Tidak diunggah ke server</span>
+            </div>
+            <div class="flex items-center justify-center gap-1.5">
+              <i data-lucide="eye" class="w-3.5 h-3.5 text-brand-600"></i>
+              <span>Live preview interaktif</span>
+            </div>
+            <div class="flex items-center justify-center gap-1.5">
+              <i data-lucide="grid" class="w-3.5 h-3.5 text-brand-600"></i>
+              <span>Kontrol posisi & zoom presisi</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- State 2: Workspace (Controls Left + Live Preview Right) -->
+    <section id="workspaceSection" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- LEFT PANEL: Pengaturan -->
+      <div class="lg:col-span-5 xl:col-span-4 space-y-4">
+        
+        <!-- Card 1: Informasi File PDF Asli -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
+                <i data-lucide="file-text" class="w-5 h-5"></i>
+              </div>
+              <div class="min-w-0">
+                <h3 id="fileNameDisplay" class="text-sm font-semibold text-slate-900 truncate" title="dokumen.pdf">dokumen.pdf</h3>
+                <p id="fileMetaDisplay" class="text-xs text-slate-500 mt-0.5">0 Halaman • 0 KB</p>
+              </div>
+            </div>
+            <button type="button" onclick="document.getElementById('pdfFileInput').click()" class="text-xs font-medium text-brand-600 hover:text-brand-700 hover:bg-brand-50 px-2.5 py-1.5 rounded-lg transition-colors shrink-0">
+              Ubah
+            </button>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="text-slate-500">Ukuran Halaman Aktif (Asli):</span>
+            <span id="originalSizeDisplay" class="font-mono font-medium text-slate-700 bg-slate-100 px-2 py-0.5 rounded">-</span>
+          </div>
+        </div>
+
+        <!-- Card 2: Ukuran Kertas Tujuan & Orientasi -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-md bg-brand-100 text-brand-700 text-xs font-bold flex items-center justify-center">1</span>
+            <h2 class="text-sm font-bold text-slate-900">Ukuran Kertas Tujuan</h2>
+          </div>
+
+          <!-- Preset Grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="paperPresetGroup">
+            <button type="button" data-preset="F4" class="preset-btn active text-left p-2.5 rounded-xl border-2 border-brand-600 bg-brand-50/70 transition-all">
+              <div class="text-xs font-bold text-brand-700">F4 / Folio</div>
+              <div class="text-[11px] font-mono text-slate-600 mt-0.5">215 × 330 mm</div>
+            </button>
+            <button type="button" data-preset="A4" class="preset-btn text-left p-2.5 rounded-xl border border-slate-200 hover:border-brand-300 bg-white transition-all">
+              <div class="text-xs font-bold text-slate-800">A4</div>
+              <div class="text-[11px] font-mono text-slate-500 mt-0.5">210 × 297 mm</div>
+            </button>
+            <button type="button" data-preset="LEGAL" class="preset-btn text-left p-2.5 rounded-xl border border-slate-200 hover:border-brand-300 bg-white transition-all">
+              <div class="text-xs font-bold text-slate-800">Legal</div>
+              <div class="text-[11px] font-mono text-slate-500 mt-0.5">216 × 356 mm</div>
+            </button>
+            <button type="button" data-preset="LETTER" class="preset-btn text-left p-2.5 rounded-xl border border-slate-200 hover:border-brand-300 bg-white transition-all">
+              <div class="text-xs font-bold text-slate-800">Letter</div>
+              <div class="text-[11px] font-mono text-slate-500 mt-0.5">216 × 279 mm</div>
+            </button>
+            <button type="button" data-preset="A3" class="preset-btn text-left p-2.5 rounded-xl border border-slate-200 hover:border-brand-300 bg-white transition-all">
+              <div class="text-xs font-bold text-slate-800">A3</div>
+              <div class="text-[11px] font-mono text-slate-500 mt-0.5">297 × 420 mm</div>
+            </button>
+            <button type="button" data-preset="CUSTOM" class="preset-btn text-left p-2.5 rounded-xl border border-slate-200 hover:border-brand-300 bg-white transition-all">
+              <div class="text-xs font-bold text-slate-800">Custom</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Atur mm manual</div>
+            </button>
+          </div>
+
+          <!-- Input Custom Size (Tampil jika Custom dipilih atau selalu bisa diedit) -->
+          <div id="customSizeInputs" class="hidden grid-cols-2 gap-3 pt-1">
+            <div>
+              <label for="customWidthMm" class="block text-xs font-medium text-slate-600 mb-1">Lebar (mm)</label>
+              <input type="number" id="customWidthMm" value="215" min="20" max="2000" step="0.5" class="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600 focus:bg-white" />
+            </div>
+            <div>
+              <label for="customHeightMm" class="block text-xs font-medium text-slate-600 mb-1">Tinggi (mm)</label>
+              <input type="number" id="customHeightMm" value="330" min="20" max="2000" step="0.5" class="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600 focus:bg-white" />
+            </div>
+          </div>
+
+          <!-- Orientasi Kertas -->
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1.5">Orientasi Kertas Tujuan</label>
+            <div class="grid grid-cols-3 gap-2" id="orientationGroup">
+              <button type="button" data-orientation="portrait" class="orient-btn active flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl border-2 border-brand-600 bg-brand-50/70 text-brand-700 text-xs font-semibold transition-all">
+                <i data-lucide="rectangle-vertical" class="w-3.5 h-3.5"></i>
+                <span>Portrait</span>
+              </button>
+              <button type="button" data-orientation="landscape" class="orient-btn flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-brand-300 text-xs font-medium transition-all">
+                <i data-lucide="rectangle-horizontal" class="w-3.5 h-3.5"></i>
+                <span>Landscape</span>
+              </button>
+              <button type="button" data-orientation="auto" class="orient-btn flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-brand-300 text-xs font-medium transition-all" title="Ikuti orientasi tiap halaman asli">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                <span>Otomatis</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3: Posisi Layout (9-Grid Alignment + Offset) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-md bg-brand-100 text-brand-700 text-xs font-bold flex items-center justify-center">2</span>
+              <h2 class="text-sm font-bold text-slate-900">Layout & Posisi Konten</h2>
+            </div>
+            <span id="activeAlignLabel" class="text-xs font-medium text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md">Middle Center</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+            <!-- 3x3 Visual Grid Selector -->
+            <div class="sm:col-span-5 flex flex-col items-center">
+              <div class="grid grid-cols-3 gap-1.5 p-2 bg-slate-100 rounded-xl border border-slate-200 w-36 h-36" id="alignmentGrid">
+                <button type="button" data-align="top-left" title="Top Left (Kiri Atas)" class="align-btn rounded-lg bg-white border border-slate-200 hover:border-brand-400 flex items-start justify-start p-1.5 transition-all">
+                  <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                </button>
+                <button type="button" data-align="top-center" title="Top Center (Tengah Atas)" class="align-btn rounded-lg bg-white border border-slate-200 hover:border-brand-400 flex items-start justify-center p-1.5 transition-all">
+                  <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                </button>
+                <button type="button" data-align="top-right" title="Top Right (Kanan Atas)" class="align-btn rounded-lg bg-white border border-slate-200 hover:border-brand-400 flex items-start justify-end p-1.5 transition-all">
+                  <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                </button>
+
+                <button type="button" data-align="middle-left" title="Middle Left (Kiri Tengah)" class="align-btn rounded-lg bg-white border border-slate-200 hover:border-brand-400 flex items-center justify-start p-1.5 transition-all">
+                  <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                </button>
+                <button type="button" data-align="middle-center" title="Middle Center (Tengah)" class="align-btn active rounded-lg bg-brand-600 border border-brand-600 flex items-center justify-center p-1.5 shadow-sm transition-all">
+                  <span class="w-2.5 h-2.5 rounded-full bg-white"></span>
+                </button>
+                <button type="button" data-align="middle-right" title="Middle Right (Kanan Tengah)" class="align-btn rounded-lg bg-white border border-slate-200 hover:border-brand-400 flex items-center justify-end p-1.5 transition-all">
+                  <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                </button>
+
+                <button type="button" data-align="bottom-left" title="Bottom Left (Kiri Bawah)" class="align-btn rounded-lg bg-white border border-slate-200 hover:border-brand-400 flex items-end justify-start p-1.5 transition-all">
+                  <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                </button>
+                <button type="button" data-align="bottom-center" title="Bottom Center (Tengah Bawah)" class="align-btn rounded-lg bg-white border border-slate-200 hover:border-brand-400 flex items-end justify-center p-1.5 transition-all">
+                  <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                </button>
+                <button type="button" data-align="bottom-right" title="Bottom Right (Kanan Bawah)" class="align-btn rounded-lg bg-white border border-slate-200 hover:border-brand-400 flex items-end justify-end p-1.5 transition-all">
+                  <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Offset X & Y dan Opsi Tambahan -->
+            <div class="sm:col-span-7 space-y-3">
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="offsetXInput" class="block text-xs font-medium text-slate-600 mb-1">Offset X (mm)</label>
+                  <input type="number" id="offsetXInput" value="0" step="1" min="-500" max="500" class="w-full px-2.5 py-1.5 text-sm font-mono bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600 focus:bg-white" />
+                </div>
+                <div>
+                  <label for="offsetYInput" class="block text-xs font-medium text-slate-600 mb-1">Offset Y (mm)</label>
+                  <input type="number" id="offsetYInput" value="0" step="1" min="-500" max="500" class="w-full px-2.5 py-1.5 text-sm font-mono bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600 focus:bg-white" />
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-500 leading-relaxed">
+                Gunakan Offset X/Y untuk menggeser posisi atau memberi jarak margin tambahan dari titik posisi terpilih.
+              </p>
+              <button type="button" id="btnResetOffset" class="text-xs font-medium text-slate-600 hover:text-brand-600 inline-flex items-center gap-1">
+                <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                Reset Offset (0 mm)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 4: Zoom / Skala Halaman (...%) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-md bg-brand-100 text-brand-700 text-xs font-bold flex items-center justify-center">3</span>
+              <h2 class="text-sm font-bold text-slate-900">Zoom / Skala Halaman</h2>
+            </div>
+            <div class="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 focus-within:border-brand-600 focus-within:bg-white">
+              <input type="number" id="zoomNumberInput" value="100" min="10" max="300" step="1" class="w-12 text-right text-sm font-mono font-bold text-brand-700 bg-transparent focus:outline-none" />
+              <span class="text-xs font-semibold text-slate-500">%</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <button type="button" id="btnZoomOut" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600" title="Perkecil 5%">
+              <i data-lucide="minus" class="w-4 h-4"></i>
+            </button>
+            <input type="range" id="zoomRangeInput" min="10" max="300" value="100" step="1" class="flex-1" />
+            <button type="button" id="btnZoomIn" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600" title="Perbesar 5%">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Tombol Cepat Zoom -->
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <button type="button" data-zoom="50" class="zoom-quick-btn px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 hover:border-brand-300 hover:bg-brand-50 text-slate-700 transition-colors">50%</button>
+            <button type="button" data-zoom="75" class="zoom-quick-btn px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 hover:border-brand-300 hover:bg-brand-50 text-slate-700 transition-colors">75%</button>
+            <button type="button" data-zoom="100" class="zoom-quick-btn px-2.5 py-1 text-xs font-semibold rounded-lg border border-brand-200 bg-brand-50 text-brand-700 transition-colors">100%</button>
+            <button type="button" data-zoom="125" class="zoom-quick-btn px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 hover:border-brand-300 hover:bg-brand-50 text-slate-700 transition-colors">125%</button>
+            <button type="button" id="btnFitWidth" class="px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 hover:border-brand-300 hover:bg-brand-50 text-slate-700 transition-colors">Fit Lebar</button>
+            <button type="button" id="btnFitPage" class="px-2.5 py-1 text-xs font-semibold rounded-lg border border-brand-600/30 bg-brand-50/60 hover:bg-brand-100 text-brand-700 transition-colors">Fit Halaman</button>
+          </div>
+        </div>
+
+        <!-- Card 5: Rentang Halaman & Tombol Unduh -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-md bg-brand-100 text-brand-700 text-xs font-bold flex items-center justify-center">4</span>
+            <h2 class="text-sm font-bold text-slate-900">Halaman & Unduh Hasil</h2>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center gap-4">
+              <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <input type="radio" name="pageRangeMode" value="all" checked class="accent-brand-600 w-4 h-4" />
+                <span>Semua Halaman</span>
+              </label>
+              <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <input type="radio" name="pageRangeMode" value="custom" class="accent-brand-600 w-4 h-4" />
+                <span>Halaman Tertentu</span>
+              </label>
+            </div>
+            <div id="customRangeWrapper" class="hidden">
+              <input type="text" id="pageRangeInput" placeholder="Contoh: 1-3, 5, 8-10" class="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600 focus:bg-white" />
+              <p class="text-[11px] text-slate-500 mt-1">Pisahkan dengan koma atau tanda hubung (misal: 1-3, 5).</p>
+            </div>
+          </div>
+
+          <button type="button" id="btnProcessDownload" class="w-full py-3.5 px-5 bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white font-semibold text-sm rounded-xl shadow-md shadow-brand-600/20 flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span id="btnDownloadText">Proses & Unduh PDF Baru</span>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- RIGHT PANEL: Live Preview Interaktif -->
+      <div class="lg:col-span-7 xl:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden lg:sticky lg:top-20" style="min-height: 620px;">
+        
+        <!-- Preview Toolbar -->
+        <div class="px-4 py-3 border-b border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800">
+              <span class="w-2 h-2 rounded-full bg-brand-600 animate-pulse"></span>
+              Live Preview Kertas Tujuan
+            </span>
+            <span id="targetSizeBadge" class="text-xs font-mono font-medium bg-brand-50 text-brand-700 border border-brand-200 px-2 py-0.5 rounded-md">
+              F4 (215 × 330 mm)
+            </span>
+          </div>
+
+          <!-- Navigasi Halaman PDF -->
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="btnPrevPage" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 disabled:opacity-40 disabled:pointer-events-none" title="Halaman Sebelumnya">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <div class="flex items-center gap-1.5 px-2 text-xs font-medium text-slate-700">
+              <span>Hal</span>
+              <input type="number" id="currentPageInput" value="1" min="1" class="w-11 text-center font-mono font-semibold bg-slate-50 border border-slate-200 rounded py-0.5 focus:outline-none focus:border-brand-600" />
+              <span id="totalPagesLabel" class="text-slate-500">dari 1</span>
+            </div>
+            <button type="button" id="btnNextPage" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 disabled:opacity-40 disabled:pointer-events-none" title="Halaman Berikutnya">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Toggle Garis Bantu Margin -->
+          <div class="flex items-center gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+              <input type="checkbox" id="toggleGuides" checked class="accent-brand-600 rounded" />
+              <span>Garis Bantu</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Canvas Preview Area -->
+        <div id="previewContainer" class="flex-1 preview-workspace relative flex items-center justify-center p-6 sm:p-10 overflow-auto min-h-[480px]">
+          
+          <!-- Loading Spinner Overlay -->
+          <div id="previewLoader" class="hidden absolute inset-0 bg-white/70 backdrop-blur-[1px] z-20 flex flex-col items-center justify-center gap-2">
+            <div class="w-8 h-8 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin"></div>
+            <span class="text-xs font-medium text-slate-700">Merender pratinjau halaman...</span>
+          </div>
+
+          <!-- Simulasi Lembar Kertas Baru (Target Paper) -->
+          <div id="paperSheet" class="relative bg-white shadow-[0_12px_36px_-8px_rgba(15,23,42,0.18)] ring-1 ring-slate-300/80 transition-all duration-150 overflow-hidden select-none">
+            
+            <!-- Garis Bantu Tengah & Margin (Guides Overlay) -->
+            <div id="paperGuides" class="absolute inset-0 pointer-events-none z-10">
+              <!-- Garis Tengah Vertikal & Horizontal -->
+              <div class="absolute top-0 bottom-0 left-1/2 border-l border-dashed border-brand-400/40"></div>
+              <div class="absolute left-0 right-0 top-1/2 border-t border-dashed border-brand-400/40"></div>
+              <!-- Garis Margin Aman 10mm -->
+              <div id="safeMarginBox" class="absolute border border-dashed border-sky-400/40"></div>
+            </div>
+
+            <!-- Konten Halaman PDF Asli yang Dirender -->
+            <div id="pdfContentWrapper" class="absolute origin-top-left transition-all duration-75" style="box-shadow: 0 0 0 1px rgba(234, 88, 12, 0.35);">
+              <canvas id="pdfPreviewCanvas" class="block w-full h-full"></canvas>
+            </div>
+
+            <!-- Label Dimensi Kertas di Pojok Bawah -->
+            <div class="absolute bottom-1.5 right-2 z-10 pointer-events-none bg-slate-900/70 text-white text-[10px] font-mono px-1.5 py-0.5 rounded">
+              <span id="sheetDimWatermark">215 × 330 mm</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Preview Status Footer -->
+        <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+          <div class="flex items-center gap-4">
+            <span>Skala Hasil: <strong id="statusZoomText" class="text-slate-700 font-mono">100%</strong></span>
+            <span>Posisi: <strong id="statusAlignText" class="text-slate-700">Middle Center</strong></span>
+            <span>Offset: <strong id="statusOffsetText" class="text-slate-700 font-mono">0, 0 mm</strong></span>
+          </div>
+          <div id="clipWarning" class="hidden items-center gap-1 text-amber-700 font-medium">
+            <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+            <span>Sebagian konten melebihi batas kertas tujuan</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer Pembuat -->
+  <footer class="mt-auto py-4 border-t border-slate-200 bg-white">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>Pemrosesan PDF berlangsung sepenuhnya di browser Anda tanpa mengirim data ke server mana pun.</p>
+      <p class="font-medium text-slate-600">
+        Dibuat oleh <span class="text-brand-600 font-semibold">fthnxcii</span>
+      </p>
+    </div>
+  </footer>
+
+  <!-- Application Logic -->
+  <script>
+    // Konfigurasi Worker PDF.js
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // Konstanta Konversi Satuan (1 inch = 25.4 mm = 72 pt)
+    const MM_TO_PT = 72 / 25.4;
+    const PT_TO_MM = 25.4 / 72;
+
+    // Daftar Preset Ukuran Kertas dalam mm (Portrait)
+    const PAPER_PRESETS = {
+      F4:     { name: 'F4 / Folio', widthMm: 215, heightMm: 330 },
+      A4:     { name: 'A4',         widthMm: 210, heightMm: 297 },
+      LEGAL:  { name: 'Legal',      widthMm: 215.9, heightMm: 355.6 },
+      LETTER: { name: 'Letter',     widthMm: 215.9, heightMm: 279.4 },
+      A3:     { name: 'A3',         widthMm: 297, heightMm: 420 },
+      CUSTOM: { name: 'Custom',     widthMm: 215, heightMm: 330 }
+    };
+
+    const ALIGN_LABELS = {
+      'top-left': 'Top Left',
+      'top-center': 'Top Center',
+      'top-right': 'Top Right',
+      'middle-left': 'Middle Left',
+      'middle-center': 'Middle Center',
+      'middle-right': 'Middle Right',
+      'bottom-left': 'Bottom Left',
+      'bottom-center': 'Bottom Center',
+      'bottom-right': 'Bottom Right'
+    };
+
+    // State Utama Aplikasi
+    const state = {
+      pdfBytes: null,          // ArrayBuffer file PDF asli
+      pdfFileName: '',         // Nama file asli
+      pdfJsDoc: null,          // Instance dokumen PDF.js
+      totalPages: 0,           // Jumlah halaman PDF
+      currentPage: 1,          // Halaman yang sedang dipratinjau (1-based)
+      pageDimensionsPt: [],    // Array { widthPt, heightPt } tiap halaman
+      
+      // Pengaturan Target
+      preset: 'F4',
+      customWidthMm: 215,
+      customHeightMm: 330,
+      orientation: 'portrait', // 'portrait' | 'landscape' | 'auto'
+      alignment: 'middle-center',
+      offsetXMm: 0,
+      offsetYMm: 0,
+      zoomPercent: 100,
+      showGuides: true,
+      
+      // Render tracking
+      renderTask: null,
+      renderedPageNum: null
+    };
+
+    // Inisialisasi ikon Lucide
+    lucide.createIcons();
+
+    // Referensi Elemen DOM
+    const dom = {
+      uploadSection: document.getElementById('uploadSection'),
+      workspaceSection: document.getElementById('workspaceSection'),
+      dropZone: document.getElementById('dropZone'),
+      pdfFileInput: document.getElementById('pdfFileInput'),
+      btnResetAll: document.getElementById('btnResetAll'),
+
+      fileNameDisplay: document.getElementById('fileNameDisplay'),
+      fileMetaDisplay: document.getElementById('fileMetaDisplay'),
+      originalSizeDisplay: document.getElementById('originalSizeDisplay'),
+
+      customSizeInputs: document.getElementById('customSizeInputs'),
+      customWidthMm: document.getElementById('customWidthMm'),
+      customHeightMm: document.getElementById('customHeightMm'),
+
+      activeAlignLabel: document.getElementById('activeAlignLabel'),
+      offsetXInput: document.getElementById('offsetXInput'),
+      offsetYInput: document.getElementById('offsetYInput'),
+      btnResetOffset: document.getElementById('btnResetOffset'),
+
+      zoomNumberInput: document.getElementById('zoomNumberInput'),
+      zoomRangeInput: document.getElementById('zoomRangeInput'),
+      btnZoomIn: document.getElementById('btnZoomIn'),
+      btnZoomOut: document.getElementById('btnZoomOut'),
+      btnFitWidth: document.getElementById('btnFitWidth'),
+      btnFitPage: document.getElementById('btnFitPage'),
+
+      customRangeWrapper: document.getElementById('customRangeWrapper'),
+      pageRangeInput: document.getElementById('pageRangeInput'),
+      btnProcessDownload: document.getElementById('btnProcessDownload'),
+      btnDownloadText: document.getElementById('btnDownloadText'),
+
+      targetSizeBadge: document.getElementById('targetSizeBadge'),
+      btnPrevPage: document.getElementById('btnPrevPage'),
+      btnNextPage: document.getElementById('btnNextPage'),
+      currentPageInput: document.getElementById('currentPageInput'),
+      totalPagesLabel: document.getElementById('totalPagesLabel'),
+      toggleGuides: document.getElementById('toggleGuides'),
+
+      previewContainer: document.getElementById('previewContainer'),
+      previewLoader: document.getElementById('previewLoader'),
+      paperSheet: document.getElementById('paperSheet'),
+      paperGuides: document.getElementById('paperGuides'),
+      safeMarginBox: document.getElementById('safeMarginBox'),
+      pdfContentWrapper: document.getElementById('pdfContentWrapper'),
+      pdfPreviewCanvas: document.getElementById('pdfPreviewCanvas'),
+      sheetDimWatermark: document.getElementById('sheetDimWatermark'),
+
+      statusZoomText: document.getElementById('statusZoomText'),
+      statusAlignText: document.getElementById('statusAlignText'),
+      statusOffsetText: document.getElementById('statusOffsetText'),
+      clipWarning: document.getElementById('clipWarning'),
+      toastContainer: document.getElementById('toastContainer')
+    };
+
+    // Fungsi Notifikasi Toast
+    function showToast(message, type = 'info') {
+      const colors = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-700 text-white border-emerald-600',
+        error: 'bg-rose-700 text-white border-rose-600',
+        warning: 'bg-amber-700 text-white border-amber-600'
+      };
+      const icons = {
+        info: 'info',
+        success: 'check-circle-2',
+        error: 'alert-circle',
+        warning: 'alert-triangle'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.innerHTML = `
+        <i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i>
+        <span class="flex-1 leading-relaxed">${message}</span>
+      `;
+      dom.toastContainer.appendChild(toast);
+      lucide.createIcons({ nodes: [toast] });
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    // Format Ukuran File
+    function formatFileSize(bytes) {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    // Mendapatkan dimensi kertas tujuan (dalam mm & pt) untuk halaman tertentu
+    function getTargetDimensions(pageIndex0Based = 0) {
+      let baseW, baseH;
+      if (state.preset === 'CUSTOM') {
+        baseW = Math.max(20, parseFloat(state.customWidthMm) || 215);
+        baseH = Math.max(20, parseFloat(state.customHeightMm) || 330);
+      } else {
+        baseW = PAPER_PRESETS[state.preset].widthMm;
+        baseH = PAPER_PRESETS[state.preset].heightMm;
+      }
+
+      // Pastikan baseW <= baseH sebagai definisi portrait dasar
+      const shortSide = Math.min(baseW, baseH);
+      const longSide = Math.max(baseW, baseH);
+
+      let targetWMm = shortSide;
+      let targetHMm = longSide;
+
+      if (state.orientation === 'landscape') {
+        targetWMm = longSide;
+        targetHMm = shortSide;
+      } else if (state.orientation === 'auto') {
+        const orig = state.pageDimensionsPt[pageIndex0Based];
+        if (orig && orig.widthPt > orig.heightPt) {
+          targetWMm = longSide;
+          targetHMm = shortSide;
+        } else {
+          targetWMm = shortSide;
+          targetHMm = longSide;
+        }
+      } else {
+        // portrait
+        targetWMm = shortSide;
+        targetHMm = longSide;
+      }
+
+      return {
+        widthMm: targetWMm,
+        heightMm: targetHMm,
+        widthPt: targetWMm * MM_TO_PT,
+        heightPt: targetHMm * MM_TO_PT
+      };
+    }
+
+    // Menghitung koordinat dan ukuran konten hasil di atas kertas target (dalam satuan PDF points)
+    // Catatan: Sistem koordinat PDF (pdf-lib) berawal dari (0,0) di KIRI-BAWAH (Bottom-Left).
+    // Untuk preview HTML/CSS, kita juga hitung versi top-left agar 100% sinkron.
+    function calculatePlacement(origWPt, origHPt, targetWPt, targetHPt) {
+      const scale = state.zoomPercent / 100;
+      const scaledWPt = origWPt * scale;
+      const scaledHPt = origHPt * scale;
+
+      const [vAlign, hAlign] = state.alignment.split('-'); // vAlign: top|middle|bottom, hAlign: left|center|right
+      const offsetXPt = (parseFloat(state.offsetXMm) || 0) * MM_TO_PT;
+      const offsetYPt = (parseFloat(state.offsetYMm) || 0) * MM_TO_PT;
+
+      // Hitung posisi X dari kiri (berlaku sama untuk CSS dan PDF)
+      let xFromLeftPt = 0;
+      if (hAlign === 'left') {
+        xFromLeftPt = 0;
+      } else if (hAlign === 'center') {
+        xFromLeftPt = (targetWPt - scaledWPt) / 2;
+      } else if (hAlign === 'right') {
+        xFromLeftPt = targetWPt - scaledWPt;
+      }
+      xFromLeftPt += offsetXPt;
+
+      // Hitung posisi Y dari ATAS (untuk Preview CSS)
+      let yFromTopPt = 0;
+      if (vAlign === 'top') {
+        yFromTopPt = 0;
+      } else if (vAlign === 'middle') {
+        yFromTopPt = (targetHPt - scaledHPt) / 2;
+      } else if (vAlign === 'bottom') {
+        yFromTopPt = targetHPt - scaledHPt;
+      }
+      // Offset Y positif menggeser ke bawah (atau menjauh dari tepi atas secara intuitif)
+      yFromTopPt += offsetYPt;
+
+      // Hitung posisi Y dari BAWAH (untuk pdf-lib drawPage)
+      // Di PDF-lib, y adalah koordinat tepi bawah objek dari tepi bawah kertas:
+      const yFromBottomPt = targetHPt - yFromTopPt - scaledHPt;
+
+      return {
+        scaledWPt,
+        scaledHPt,
+        xFromLeftPt,
+        yFromTopPt,
+        yFromBottomPt
+      };
+    }
+
+    // Memuat File PDF yang dipilih pengguna
+    async function handlePdfFile(file) {
+      if (!file) return;
+      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+        showToast('Harap pilih file dengan format PDF (.pdf).', 'error');
+        return;
+      }
+
+      try {
+        dom.previewLoader.classList.remove('hidden');
+        const arrayBuffer = await file.arrayBuffer();
+        
+        // Validasi dengan pdf-lib terlebih dahulu (cek enkripsi / kerusakan)
+        let pdfLibDoc;
+        try {
+          pdfLibDoc = await PDFLib.PDFDocument.load(arrayBuffer);
+        } catch (err) {
+          if (err.message && err.message.toLowerCase().includes('encrypted')) {
+            showToast('File PDF dilindungi kata sandi (terenkripsi). Harap buka proteksinya terlebih dahulu.', 'error');
+          } else {
+            showToast('Gagal membaca struktur PDF. Pastikan file tidak rusak.', 'error');
+          }
+          dom.previewLoader.classList.add('hidden');
+          return;
+        }
+
+        const pages = pdfLibDoc.getPages();
+        if (pages.length === 0) {
+          showToast('File PDF tidak memiliki halaman.', 'error');
+          dom.previewLoader.classList.add('hidden');
+          return;
+        }
+
+        // Simpan dimensi tiap halaman
+        state.pageDimensionsPt = pages.map(p => {
+          const { width, height } = p.getSize();
+          return { widthPt: width, heightPt: height };
+        });
+
+        // Muat juga ke PDF.js untuk rendering visual
+        const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer.slice(0) });
+        const pdfJsDoc = await loadingTask.promise;
+
+        state.pdfBytes = arrayBuffer;
+        state.pdfFileName = file.name;
+        state.pdfJsDoc = pdfJsDoc;
+        state.totalPages = pages.length;
+        state.currentPage = 1;
+        state.renderedPageNum = null;
+
+        // Update UI Informasi File
+        dom.fileNameDisplay.textContent = file.name;
+        dom.fileNameDisplay.title = file.name;
+        dom.fileMetaDisplay.textContent = `${state.totalPages} Halaman • ${formatFileSize(file.size)}`;
+        dom.currentPageInput.value = 1;
+        dom.currentPageInput.max = state.totalPages;
+        dom.totalPagesLabel.textContent = `dari ${state.totalPages}`;
+
+        // Tampilkan Workspace
+        dom.uploadSection.classList.add('hidden');
+        dom.workspaceSection.classList.remove('hidden');
+        dom.btnResetAll.classList.remove('hidden');
+        dom.btnResetAll.classList.add('inline-flex');
+
+        updatePageNavButtons();
+        await renderPreviewPage(1);
+        updateLayoutPreview();
+        showToast(`Berhasil memuat "${file.name}" (${state.totalPages} halaman).`, 'success');
+      } catch (error) {
+        console.error(error);
+        showToast('Terjadi kesalahan saat memproses file PDF.', 'error');
+      } finally {
+        dom.previewLoader.classList.add('hidden');
+      }
+    }
+
+    // Merender halaman PDF asli ke kanvas menggunakan PDF.js
+    async function renderPreviewPage(pageNum) {
+      if (!state.pdfJsDoc) return;
+      
+      // Jika halaman yang sama sudah dirender, cukup perbarui tata letak CSS-nya
+      if (state.renderedPageNum === pageNum) {
+        updateLayoutPreview();
+        return;
+      }
+
+      try {
+        dom.previewLoader.classList.remove('hidden');
+        if (state.renderTask) {
+          try { state.renderTask.cancel(); } catch (_) {}
+        }
+
+        const page = await state.pdfJsDoc.getPage(pageNum);
+        // Render pada skala resolusi tinggi (2x) agar tajam saat dizoom di preview
+        const renderScale = 2.0;
+        const viewport = page.getViewport({ scale: renderScale });
+
+        const canvas = dom.pdfPreviewCanvas;
+        const ctx = canvas.getContext('2d');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+
+        const renderContext = {
+          canvasContext: ctx,
+          viewport: viewport
+        };
+
+        state.renderTask = page.render(renderContext);
+        await state.renderTask.promise;
+        state.renderedPageNum = pageNum;
+        updateLayoutPreview();
+      } catch (err) {
+        if (err && err.name !== 'RenderingCancelledException') {
+          console.error('Render preview error:', err);
+        }
+      } finally {
+        dom.previewLoader.classList.add('hidden');
+      }
+    }
+
+    // Memperbarui ukuran kertas simulasi dan posisi kanvas PDF di area Live Preview
+    function updateLayoutPreview() {
+      if (!state.pdfJsDoc || state.pageDimensionsPt.length === 0) return;
+
+      const pageIdx = state.currentPage - 1;
+      const origDim = state.pageDimensionsPt[pageIdx];
+      const targetDim = getTargetDimensions(pageIdx);
+
+      // Update info ukuran asli di panel kiri
+      const origWMm = (origDim.widthPt * PT_TO_MM).toFixed(1);
+      const origHMm = (origDim.heightPt * PT_TO_MM).toFixed(1);
+      dom.originalSizeDisplay.textContent = `${origWMm} × ${origHMm} mm (${Math.round(origDim.widthPt)} × ${Math.round(origDim.heightPt)} pt)`;
+
+      // Update badge & watermark ukuran kertas tujuan
+      const presetLabel = state.preset === 'CUSTOM' ? 'Custom' : PAPER_PRESETS[state.preset].name;
+      const tWMmFormatted = Number.isInteger(targetDim.widthMm) ? targetDim.widthMm : targetDim.widthMm.toFixed(1);
+      const tHMmFormatted = Number.isInteger(targetDim.heightMm) ? targetDim.heightMm : targetDim.heightMm.toFixed(1);
+      dom.targetSizeBadge.textContent = `${presetLabel} (${tWMmFormatted} × ${tHMmFormatted} mm)`;
+      dom.sheetDimWatermark.textContent = `${tWMmFormatted} × ${tHMmFormatted} mm`;
+
+      // Hitung faktor skala tampilan layar (agar kertas tujuan muat rapi di dalam previewContainer)
+      const containerRect = dom.previewContainer.getBoundingClientRect();
+      const availW = Math.max(260, containerRect.width - 64);
+      const availH = Math.max(360, containerRect.height - 64);
+
+      const displayScale = Math.min(availW / targetDim.widthPt, availH / targetDim.heightPt);
+
+      const sheetPxW = targetDim.widthPt * displayScale;
+      const sheetPxH = targetDim.heightPt * displayScale;
+
+      dom.paperSheet.style.width = `${sheetPxW}px`;
+      dom.paperSheet.style.height = `${sheetPxH}px`;
+
+      // Update Garis Bantu Margin Aman (10 mm dari tepi)
+      if (state.showGuides) {
+        dom.paperGuides.classList.remove('hidden');
+        const marginPx = 10 * MM_TO_PT * displayScale;
+        dom.safeMarginBox.style.top = `${marginPx}px`;
+        dom.safeMarginBox.style.bottom = `${marginPx}px`;
+        dom.safeMarginBox.style.left = `${marginPx}px`;
+        dom.safeMarginBox.style.right = `${marginPx}px`;
+      } else {
+        dom.paperGuides.classList.add('hidden');
+      }
+
+      // Hitung penempatan konten PDF di dalam kertas tujuan
+      const placement = calculatePlacement(origDim.widthPt, origDim.heightPt, targetDim.widthPt, targetDim.heightPt);
+
+      const contentPxW = placement.scaledWPt * displayScale;
+      const contentPxH = placement.scaledHPt * displayScale;
+      const contentLeftPx = placement.xFromLeftPt * displayScale;
+      const contentTopPx = placement.yFromTopPt * displayScale;
+
+      dom.pdfContentWrapper.style.width = `${contentPxW}px`;
+      dom.pdfContentWrapper.style.height = `${contentPxH}px`;
+      dom.pdfContentWrapper.style.left = `${contentLeftPx}px`;
+      dom.pdfContentWrapper.style.top = `${contentTopPx}px`;
+
+      // Update status bar bawah preview
+      dom.statusZoomText.textContent = `${state.zoomPercent}%`;
+      dom.statusAlignText.textContent = ALIGN_LABELS[state.alignment];
+      dom.statusOffsetText.textContent = `${state.offsetXMm}, ${state.offsetYMm} mm`;
+
+      // Cek apakah ada bagian halaman yang keluar dari batas kertas tujuan (toleransi 0.5 pt)
+      const isClipped =
+        placement.xFromLeftPt < -0.5 ||
+        placement.yFromTopPt < -0.5 ||
+        placement.xFromLeftPt + placement.scaledWPt > targetDim.widthPt + 0.5 ||
+        placement.yFromTopPt + placement.scaledHPt > targetDim.heightPt + 0.5;
+
+      if (isClipped) {
+        dom.clipWarning.classList.remove('hidden');
+        dom.clipWarning.classList.add('inline-flex');
+      } else {
+        dom.clipWarning.classList.add('hidden');
+        dom.clipWarning.classList.remove('inline-flex');
+      }
+    }
+
+    // Parsing input rentang halaman (misal: "1-3, 5, 7-9") menjadi array indeks 0-based
+    function parsePageRanges(rangeStr, totalPages) {
+      const cleaned = rangeStr.trim();
+      if (!cleaned) return null;
+
+      const selectedSet = new Set();
+      const parts = cleaned.split(',');
+
+      for (const part of parts) {
+        const token = part.trim();
+        if (!token) continue;
+
+        if (token.includes('-')) {
+          const [startStr, endStr] = token.split('-').map(s => s.trim());
+          const start = parseInt(startStr, 10);
+          const end = parseInt(endStr, 10);
+          if (isNaN(start) || isNaN(end) || start < 1 || end > totalPages || start > end) {
+            return null;
+          }
+          for (let i = start; i <= end; i++) {
+            selectedSet.add(i - 1);
+          }
+        } else {
+          const single = parseInt(token, 10);
+          if (isNaN(single) || single < 1 || single > totalPages) {
+            return null;
+          }
+          selectedSet.add(single - 1);
+        }
+      }
+
+      const result = Array.from(selectedSet).sort((a, b) => a - b);
+      return result.length > 0 ? result : null;
+    }
+
+    // Proses & Unduh PDF Baru menggunakan pdf-lib
+    async function processAndDownloadPdf() {
+      if (!state.pdfBytes) return;
+
+      const rangeMode = document.querySelector('input[name="pageRangeMode"]:checked').value;
+      let pageIndicesToProcess = [];
+
+      if (rangeMode === 'all') {
+        pageIndicesToProcess = Array.from({ length: state.totalPages }, (_, i) => i);
+      } else {
+        const parsed = parsePageRanges(dom.pageRangeInput.value, state.totalPages);
+        if (!parsed) {
+          showToast(`Format rentang halaman tidak valid. Masukkan angka antara 1 hingga ${state.totalPages} (contoh: 1-3, 5).`, 'error');
+          dom.pageRangeInput.focus();
+          return;
+        }
+        pageIndicesToProcess = parsed;
+      }
+
+      try {
+        dom.btnProcessDownload.disabled = true;
+        dom.btnDownloadText.textContent = 'Memproses PDF...';
+
+        const srcDoc = await PDFLib.PDFDocument.load(state.pdfBytes);
+        const outDoc = await PDFLib.PDFDocument.create();
+
+        for (const pageIdx of pageIndicesToProcess) {
+          const srcPage = srcDoc.getPage(pageIdx);
+          const { width: origWPt, height: origHPt } = srcPage.getSize();
+          const targetDim = getTargetDimensions(pageIdx);
+
+          // Buat halaman baru dengan ukuran kertas target
+          const newPage = outDoc.addPage([targetDim.widthPt, targetDim.heightPt]);
+
+          // Embed halaman asli
+          const embeddedPage = await outDoc.embedPage(srcPage);
+
+          // Hitung skala dan koordinat posisi yang identik dengan preview
+          const placement = calculatePlacement(origWPt, origHPt, targetDim.widthPt, targetDim.heightPt);
+
+          newPage.drawPage(embeddedPage, {
+            x: placement.xFromLeftPt,
+            y: placement.yFromBottomPt,
+            width: placement.scaledWPt,
+            height: placement.scaledHPt
+          });
+        }
+
+        const outBytes = await outDoc.save();
+        const blob = new Blob([outBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+
+        // Buat nama file otomatis
+        const baseName = state.pdfFileName.replace(/\.pdf$/i, '');
+        const suffix = state.preset === 'CUSTOM'
+          ? `${Math.round(state.customWidthMm)}x${Math.round(state.customHeightMm)}mm`
+          : state.preset;
+        const outputFileName = `${baseName}_${suffix}.pdf`;
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = outputFileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        showToast(`File "${outputFileName}" berhasil diunduh!`, 'success');
+      } catch (err) {
+        console.error('Export PDF error:', err);
+        showToast('Gagal memproses file PDF. Silakan coba kembali.', 'error');
+      } finally {
+        dom.btnProcessDownload.disabled = false;
+        dom.btnDownloadText.textContent = 'Proses & Unduh PDF Baru';
+      }
+    }
+
+    // Update Status Tombol Navigasi Halaman
+    function updatePageNavButtons() {
+      dom.btnPrevPage.disabled = state.currentPage <= 1;
+      dom.btnNextPage.disabled = state.currentPage >= state.totalPages;
+      dom.currentPageInput.value = state.currentPage;
+    }
+
+    // Sinkronisasi Kontrol Zoom
+    function setZoomPercent(val) {
+      const clamped = Math.min(300, Math.max(10, Math.round(val)));
+      state.zoomPercent = clamped;
+      dom.zoomNumberInput.value = clamped;
+      dom.zoomRangeInput.value = clamped;
+      updateLayoutPreview();
+    }
+
+    // ================= EVENT LISTENERS =================
+
+    // File Input & Drag-and-Drop
+    dom.pdfFileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        handlePdfFile(e.target.files[0]);
+      }
+    });
+
+    dom.dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dom.dropZone.classList.add('border-brand-600', 'bg-brand-50/40');
+    });
+
+    dom.dropZone.addEventListener('dragleave', () => {
+      dom.dropZone.classList.remove('border-brand-600', 'bg-brand-50/40');
+    });
+
+    dom.dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dom.dropZone.classList.remove('border-brand-600', 'bg-brand-50/40');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handlePdfFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    dom.btnResetAll.addEventListener('click', () => {
+      dom.pdfFileInput.value = '';
+      dom.pdfFileInput.click();
+    });
+
+    // Preset Ukuran Kertas
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.preset-btn').forEach(b => {
+          b.classList.remove('active', 'border-2', 'border-brand-600', 'bg-brand-50/70');
+          b.classList.add('border', 'border-slate-200', 'bg-white');
+          b.querySelector('div:first-child').classList.remove('text-brand-700');
+          b.querySelector('div:first-child').classList.add('text-slate-800');
+        });
+
+        btn.classList.add('active', 'border-2', 'border-brand-600', 'bg-brand-50/70');
+        btn.classList.remove('border', 'border-slate-200', 'bg-white');
+        btn.querySelector('div:first-child').classList.add('text-brand-700');
+        btn.querySelector('div:first-child').classList.remove('text-slate-800');
+
+        state.preset = btn.dataset.preset;
+        if (state.preset === 'CUSTOM') {
+          dom.customSizeInputs.classList.remove('hidden');
+          dom.customSizeInputs.classList.add('grid');
+        } else {
+          dom.customSizeInputs.classList.add('hidden');
+          dom.customSizeInputs.classList.remove('grid');
+        }
+        updateLayoutPreview();
+      });
+    });
+
+    dom.customWidthMm.addEventListener('input', (e) => {
+      state.customWidthMm = parseFloat(e.target.value) || 215;
+      updateLayoutPreview();
+    });
+
+    dom.customHeightMm.addEventListener('input', (e) => {
+      state.customHeightMm = parseFloat(e.target.value) || 330;
+      updateLayoutPreview();
+    });
+
+    // Orientasi Kertas Tujuan
+    document.querySelectorAll('.orient-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.orient-btn').forEach(b => {
+          b.classList.remove('active', 'border-2', 'border-brand-600', 'bg-brand-50/70', 'text-brand-700', 'font-semibold');
+          b.classList.add('border', 'border-slate-200', 'bg-white', 'text-slate-700', 'font-medium');
+        });
+
+        btn.classList.add('active', 'border-2', 'border-brand-600', 'bg-brand-50/70', 'text-brand-700', 'font-semibold');
+        btn.classList.remove('border', 'border-slate-200', 'bg-white', 'text-slate-700', 'font-medium');
+
+        state.orientation = btn.dataset.orientation;
+        updateLayoutPreview();
+      });
+    });
+
+    // 9-Grid Alignment
+    document.querySelectorAll('.align-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.align-btn').forEach(b => {
+          b.classList.remove('active', 'bg-brand-600', 'border-brand-600', 'shadow-sm');
+          b.classList.add('bg-white', 'border-slate-200');
+          const dot = b.querySelector('span');
+          dot.classList.remove('w-2.5', 'h-2.5', 'bg-white');
+          dot.classList.add('w-2', 'h-2', 'bg-slate-400');
+        });
+
+        btn.classList.add('active', 'bg-brand-600', 'border-brand-600', 'shadow-sm');
+        btn.classList.remove('bg-white', 'border-slate-200');
+        const activeDot = btn.querySelector('span');
+        activeDot.classList.remove('w-2', 'h-2', 'bg-slate-400');
+        activeDot.classList.add('w-2.5', 'h-2.5', 'bg-white');
+
+        state.alignment = btn.dataset.align;
+        dom.activeAlignLabel.textContent = ALIGN_LABELS[state.alignment];
+        updateLayoutPreview();
+      });
+    });
+
+    // Offset X & Y
+    dom.offsetXInput.addEventListener('input', (e) => {
+      state.offsetXMm = parseFloat(e.target.value) || 0;
+      updateLayoutPreview();
+    });
+
+    dom.offsetYInput.addEventListener('input', (e) => {
+      state.offsetYMm = parseFloat(e.target.value) || 0;
+      updateLayoutPreview();
+    });
+
+    dom.btnResetOffset.addEventListener('click', () => {
+      state.offsetXMm = 0;
+      state.offsetYMm = 0;
+      dom.offsetXInput.value = 0;
+      dom.offsetYInput.value = 0;
+      updateLayoutPreview();
+    });
+
+    // Zoom Controls
+    dom.zoomRangeInput.addEventListener('input', (e) => setZoomPercent(parseInt(e.target.value, 10)));
+    dom.zoomNumberInput.addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      if (!isNaN(val)) {
+        state.zoomPercent = Math.min(300, Math.max(10, val));
+        dom.zoomRangeInput.value = state.zoomPercent;
+        updateLayoutPreview();
+      }
+    });
+    dom.zoomNumberInput.addEventListener('blur', (e) => {
+      setZoomPercent(parseInt(e.target.value, 10) || 100);
+    });
+
+    dom.btnZoomOut.addEventListener('click', () => setZoomPercent(state.zoomPercent - 5));
+    dom.btnZoomIn.addEventListener('click', () => setZoomPercent(state.zoomPercent + 5));
+
+    document.querySelectorAll('.zoom-quick-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setZoomPercent(parseInt(btn.dataset.zoom, 10));
+      });
+    });
+
+    // Fit Lebar & Fit Halaman Otomatis
+    dom.btnFitWidth.addEventListener('click', () => {
+      if (state.pageDimensionsPt.length === 0) return;
+      const pageIdx = state.currentPage - 1;
+      const origDim = state.pageDimensionsPt[pageIdx];
+      const targetDim = getTargetDimensions(pageIdx);
+      const fitScale = (targetDim.widthPt / origDim.widthPt) * 100;
+      setZoomPercent(Math.floor(fitScale * 10) / 10);
+    });
+
+    dom.btnFitPage.addEventListener('click', () => {
+      if (state.pageDimensionsPt.length === 0) return;
+      const pageIdx = state.currentPage - 1;
+      const origDim = state.pageDimensionsPt[pageIdx];
+      const targetDim = getTargetDimensions(pageIdx);
+      const fitScale = Math.min(targetDim.widthPt / origDim.widthPt, targetDim.heightPt / origDim.heightPt) * 100;
+      setZoomPercent(Math.floor(fitScale * 10) / 10);
+    });
+
+    // Navigasi Halaman Preview
+    dom.btnPrevPage.addEventListener('click', () => {
+      if (state.currentPage > 1) {
+        state.currentPage--;
+        updatePageNavButtons();
+        renderPreviewPage(state.currentPage);
+      }
+    });
+
+    dom.btnNextPage.addEventListener('click', () => {
+      if (state.currentPage < state.totalPages) {
+        state.currentPage++;
+        updatePageNavButtons();
+        renderPreviewPage(state.currentPage);
+      }
+    });
+
+    dom.currentPageInput.addEventListener('change', (e) => {
+      let target = parseInt(e.target.value, 10);
+      if (isNaN(target) || target < 1) target = 1;
+      if (target > state.totalPages) target = state.totalPages;
+      state.currentPage = target;
+      updatePageNavButtons();
+      renderPreviewPage(state.currentPage);
+    });
+
+    // Toggle Garis Bantu
+    dom.toggleGuides.addEventListener('change', (e) => {
+      state.showGuides = e.target.checked;
+      updateLayoutPreview();
+    });
+
+    // Pilihan Rentang Halaman Export
+    document.querySelectorAll('input[name="pageRangeMode"]').forEach(radio => {
+      radio.addEventListener('change', (e) => {
+        if (e.target.value === 'custom') {
+          dom.customRangeWrapper.classList.remove('hidden');
+          dom.pageRangeInput.focus();
+        } else {
+          dom.customRangeWrapper.classList.add('hidden');
+        }
+      });
+    });
+
+    // Tombol Proses & Unduh
+    dom.btnProcessDownload.addEventListener('click', processAndDownloadPdf);
+
+    // Responsif saat ukuran jendela berubah
+    window.addEventListener('resize', () => {
+      if (state.pdfJsDoc) {
+        updateLayoutPreview();
+      }
+    });
+  </script>
+</body>
+</html>
