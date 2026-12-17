@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f5f7fb">
+<title>QR Studio — Pembuat QR Code</title>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+:root{--ink:#172033;--muted:#718096;--line:#e6eaf1;--bg:#f5f7fb;--card:#fff;--blue:#365cf5;--blue2:#2448d8;--soft:#edf1ff;--green:#15966b;--shadow:0 18px 55px rgba(26,42,75,.08)}
+*{box-sizing:border-box}button,input,select,textarea{font-family:"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif}body{margin:0;background:radial-gradient(circle at 8% 0%,#e9eeff 0,transparent 27%),var(--bg);font-family:"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif!important;color:var(--ink);min-height:100vh}
+.wrap{max-width:1060px;margin:auto;padding:34px 22px 50px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:30px}.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:-.5px;font-size:20px}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#4d6bff,#2747d9);display:grid;place-items:center;color:white;box-shadow:0 8px 18px #365cf544}.logo svg{width:24px}.tag{font-size:12px;color:#53627c;background:#fff;border:1px solid var(--line);padding:8px 12px;border-radius:99px}
+.hero{margin:0 0 25px}.eyebrow{color:var(--blue);font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:9px}.hero h1{font-size:clamp(27px,4vw,39px);line-height:1.12;letter-spacing:-1.4px;margin:0 0 10px}.hero p{margin:0;color:var(--muted);font-size:15px;max-width:620px;line-height:1.6}
+.layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(310px,.88fr);gap:20px;align-items:start}.panel{background:var(--card);border:1px solid #e9edf4;border-radius:22px;box-shadow:var(--shadow)}.form-panel{padding:25px}.section-head{display:flex;align-items:center;gap:11px;margin-bottom:21px}.step{width:30px;height:30px;border-radius:10px;background:var(--soft);color:var(--blue);display:grid;place-items:center;font-weight:800;font-size:13px}.section-head h2{font-size:16px;margin:0;letter-spacing:-.3px}.section-head p{font-size:12px;color:var(--muted);margin:3px 0 0}
+.type-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:23px}.type{border:1px solid var(--line);border-radius:13px;padding:12px 5px;background:#fff;color:#65718a;cursor:pointer;transition:.18s;text-align:center;font:inherit}.type:hover{border-color:#aebcff;background:#fafbff}.type.active{border-color:var(--blue);background:var(--soft);color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}.type svg{display:block;width:20px;height:20px;margin:0 auto 7px}.type span{font-size:12px;font-weight:700}
+.field{margin-bottom:17px}.field label{display:block;font-size:12px;font-weight:750;margin-bottom:8px;color:#34415a}.field input,.field textarea{width:100%;border:1px solid #dfe5ee;border-radius:11px;padding:13px 14px;font:inherit;font-size:14px;color:var(--ink);outline:none;background:#fff;transition:.18s}.field input:focus,.field textarea:focus{border-color:#8095ff;box-shadow:0 0 0 3px #365cf51a}.field textarea{min-height:110px;resize:vertical;line-height:1.5}.hint{font-size:11px;color:#8994a8;margin-top:7px;line-height:1.45}.input-row{display:flex;gap:9px}.prefix{flex:0 0 92px;border:1px solid #dfe5ee;border-radius:11px;padding:0 10px;background:#f9faff;font-size:13px;color:#596780}
+.actions{display:flex;gap:10px;margin-top:22px}.btn{border:0;border-radius:12px;padding:13px 17px;font:inherit;font-weight:750;font-size:13px;cursor:pointer;transition:.18s}.btn-primary{background:var(--blue);color:#fff;box-shadow:0 8px 18px #365cf533;flex:1}.btn-primary:hover{background:var(--blue2);transform:translateY(-1px)}.btn-quiet{background:#f0f3f8;color:#536078}.btn-quiet:hover{background:#e7ebf3}
+.preview{padding:25px;position:sticky;top:20px}.preview-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px}.preview-top h2{font-size:16px;margin:0}.live{font-size:10px;font-weight:800;color:var(--green);background:#eaf8f2;padding:6px 9px;border-radius:99px;letter-spacing:.5px}.qr-stage{background:linear-gradient(145deg,#f7f8fc,#eef2fa);border:1px dashed #d8dfeb;border-radius:18px;min-height:300px;display:grid;place-items:center;padding:20px;position:relative}.qr-empty{text-align:center;color:#9aa5b7;max-width:200px}.qr-empty svg{width:48px;height:48px;margin-bottom:10px;opacity:.7}.qr-empty strong{display:block;color:#6d7890;font-size:13px;margin-bottom:5px}.qr-empty span{font-size:11px;line-height:1.5}.qr-box{background:#fff;padding:14px;border-radius:15px;box-shadow:0 9px 30px #23345b14;display:none}.qr-box canvas,.qr-box img{display:block;max-width:100%;height:auto!important}.preview-note{text-align:center;color:#8a95a8;font-size:11px;margin:14px 0 18px;min-height:16px}.download{width:100%;background:#172033;color:#fff}.download:disabled{opacity:.4;cursor:not-allowed}.download:not(:disabled):hover{background:#2b3852}.foot{margin-top:18px;text-align:center;color:#9aa4b5;font-size:11px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,15px);background:#172033;color:white;padding:11px 16px;border-radius:10px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;box-shadow:0 8px 25px #17203330}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:760px){.wrap{padding:22px 15px 35px}.layout{grid-template-columns:1fr}.preview{position:static;grid-row:1}.form-panel,.preview{padding:20px}.qr-stage{min-height:245px}.top{margin-bottom:25px}.tag{display:none}}
+@media(max-width:390px){.type-grid{gap:6px}.type{padding:10px 2px}.type span{font-size:11px}.actions{flex-direction:column}.btn-quiet{width:100%}}
+
+/* Compact Google Workspace-inspired color system */
+:root{
+ --ink:#202124;--muted:#5f6368;--line:#dadce0;--bg:#f8fafd;--card:#fff;
+ --blue:#1a73e8;--blue2:#1765cc;--soft:#e8f0fe;--green:#188038;
+ --shadow:0 2px 10px rgba(60,64,67,.08);
+}
+body{background:var(--bg);font-family:"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif}
+.wrap{max-width:980px;padding:22px 18px 32px}
+.top{margin-bottom:20px}
+.brand{gap:9px;font-size:18px;letter-spacing:-.35px}
+.logo{width:36px;height:36px;border-radius:11px;background:var(--blue);box-shadow:none}
+.logo svg{width:21px}
+.tag{font-size:11px;color:#5f6368;padding:6px 10px;border-radius:8px}
+.hero{margin-bottom:18px}
+.eyebrow{color:var(--blue);font-size:10px;letter-spacing:1.1px;margin-bottom:6px}
+.hero h1{font-size:clamp(24px,3.2vw,32px);letter-spacing:-.9px;margin-bottom:6px}
+.hero p{font-size:13px;line-height:1.45;max-width:600px}
+.layout{grid-template-columns:minmax(0,1.12fr) minmax(270px,.88fr);gap:14px}
+.panel{border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.form-panel,.preview{padding:18px}
+.section-head{gap:9px;margin-bottom:13px}
+.step{width:26px;height:26px;border-radius:8px;background:#e8f0fe;color:var(--blue);font-size:11px}
+.section-head h2,.preview-top h2{font-size:14px;letter-spacing:0}
+.section-head p{font-size:11px;margin-top:2px}
+.type-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-bottom:17px}
+.type{border:1px solid var(--line);border-radius:10px;padding:9px 3px;color:#5f6368}
+.type:hover{border-color:#8ab4f8;background:#f8fbff}
+.type.active{border-color:var(--blue);background:#e8f0fe;color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.type svg{width:18px;height:18px;margin-bottom:5px}
+.type span{font-size:11px}
+.field{margin-bottom:12px}
+.field label{font-size:11px;margin-bottom:6px;color:#3c4043}
+.field input,.field textarea{border:1px solid #dadce0;border-radius:8px;padding:10px 11px;font-size:13px}
+.field input:focus,.field textarea:focus{border-color:#1a73e8;box-shadow:0 0 0 2px #1a73e81c}
+.field textarea{min-height:82px;line-height:1.4}
+.hint{font-size:10px;color:#80868b;margin-top:5px}
+.input-row{gap:7px}
+.prefix{flex-basis:82px;border:1px solid #dadce0;border-radius:8px;background:#f8fafd;font-size:12px}
+.actions{gap:8px;margin-top:15px}
+.btn{border-radius:8px;padding:10px 14px;font-size:12px}
+.btn-primary{background:var(--blue);box-shadow:none}
+.btn-primary:hover{background:var(--blue2);transform:none}
+.btn-quiet{background:#f1f3f4;color:#3c4043}
+.btn-quiet:hover{background:#e8eaed}
+.preview{position:sticky;top:14px}
+.preview-top{margin-bottom:12px}
+.live{font-size:9px;color:var(--green);background:#e6f4ea;padding:5px 7px;letter-spacing:.3px}
+.qr-stage{min-height:250px;background:#f8fafd;border:1px dashed #dadce0;border-radius:12px;padding:14px}
+.qr-empty{max-width:185px}
+.qr-empty svg{width:40px;height:40px;margin-bottom:7px}
+.qr-empty strong{font-size:12px;margin-bottom:4px}
+.qr-empty span{font-size:10px}
+.qr-box{padding:10px;border-radius:10px;box-shadow:0 1px 5px rgba(60,64,67,.12)}
+.preview-note{font-size:10px;margin:10px 0 12px}
+.download{background:#202124}
+.download:not(:disabled):hover{background:#3c4043}
+.foot{margin-top:12px;font-size:10px;color:#80868b}
+.toast{border-radius:8px;background:#202124}
+@media(max-width:760px){
+ .wrap{padding:16px 12px 26px}
+ .top{margin-bottom:16px}
+ .hero{margin-bottom:14px}
+ .layout{grid-template-columns:1fr;gap:12px}
+ .preview{position:static;grid-row:1}
+ .form-panel,.preview{padding:16px}
+ .qr-stage{min-height:215px}
+ .tag{display:none}
+}
+@media(max-width:390px){
+ .type-grid{gap:5px}
+ .type{padding:8px 1px;border-radius:8px}
+ .type svg{width:16px;height:16px}
+ .type span{font-size:10px}
+ .actions{flex-direction:row}
+ .btn-quiet{width:auto}
+}
+
+
+.custom-panel{border:1px solid #dadce0;border-radius:11px;padding:12px;margin-top:4px;background:#fff}
+.custom-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.custom-heading strong{display:block;font-size:12px;color:#202124}
+.custom-heading small{display:block;font-size:10px;color:#80868b;margin-top:2px}
+.reset-style{border:0;background:#e8f0fe;color:#1a73e8;border-radius:7px;padding:6px 9px;font-size:10px;font-weight:700;cursor:pointer}
+.custom-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.color-control,.select-control{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;border:1px solid #e0e3e7;border-radius:8px;padding:7px 9px}
+.color-control span,.select-control span{font-size:10px;font-weight:600;color:#5f6368}
+.color-control input{width:30px;height:25px;padding:2px;border:1px solid #dadce0;border-radius:6px;background:#fff;cursor:pointer}
+.select-control{display:block}
+.select-control span{display:block;margin-bottom:5px}
+.select-control select{width:100%;border:0;outline:0;background:transparent;color:#3c4043;font-size:10px}
+.custom-tip{font-size:10px;color:#80868b;line-height:1.4;margin:9px 0 0}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14v2M20 20h-3M17 20v-1"/></svg></div>QR Studio</div>
+    <div class="tag">Simple QR Code Generator</div>
+  </header>
+  <section class="hero">
+    <div class="eyebrow">Buat QR Code dalam hitungan detik</div>
+    <h1>Satu kode, banyak kemungkinan.</h1>
+    <p>Buat QR Code untuk link, teks, WhatsApp, telepon, dan Wi-Fi dengan cepat.</p>
+  </section>
+  <main class="layout">
+    <section class="panel form-panel">
+      <div class="section-head"><div class="step">01</div><div><h2>Pilih jenis QR Code</h2><p>Tentukan informasi yang ingin dimasukkan.</p></div></div>
+      <div class="type-grid" role="group" aria-label="Jenis QR Code">
+        <button class="type active" data-type="url" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 0 0 7.1 0l3-3A5 5 0 0 0 13 2.9l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3A5 5 0 0 0 11 21.1l1.7-1.7"/></svg><span>Link</span></button>
+        <button class="type" data-type="text" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6V4h16v2M12 4v16M8 20h8"/></svg><span>Text</span></button>
+        <button class="type" data-type="wa" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-4.7A8.5 8.5 0 1 1 20.5 11.5Z"/><path d="M8.5 8.5c.5 3 2 4.5 5 5l1-1.2 2 .8"/></svg><span>WhatsApp</span></button>
+        <button class="type" data-type="phone" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M10 18h4"/></svg><span>Telepon</span></button>
+        <button class="type" data-type="wifi" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 9a11 11 0 0 1 14 0M8 12a6.5 6.5 0 0 1 8 0M11 15a2 2 0 0 1 2 0M12 19h.01"/></svg><span>Wi-Fi</span></button>
+      </div>
+      <div class="section-head"><div class="step">02</div><div><h2>Masukkan konten</h2><p>Isi informasi yang akan dibaca saat QR dipindai.</p></div></div>
+      <div id="fields">
+        <div class="field"><label for="urlInput">Alamat link / URL</label><input id="urlInput" type="url" placeholder="https://contoh.com" autocomplete="url"><div class="hint">Contoh: https://forms.gle/ atau alamat website lainnya.</div></div>
+      </div>
+      <div class="custom-panel">
+        <div class="custom-heading"><div><strong>Kustomisasi QR Code</strong><small>Atur warna dan ukuran hasil QR.</small></div><button type="button" class="reset-style" id="resetStyleBtn">Atur ulang</button></div>
+        <div class="custom-grid">
+          <label class="color-control" for="qrDark"><span>Warna QR</span><input type="color" id="qrDark" value="#202124"></label>
+          <label class="color-control" for="qrLight"><span>Warna latar</span><input type="color" id="qrLight" value="#ffffff"></label>
+          <label class="select-control" for="qrSize"><span>Ukuran</span><select id="qrSize"><option value="180">Kecil · 180 px</option><option value="240" selected>Sedang · 240 px</option><option value="320">Besar · 320 px</option><option value="400">Ekstra besar · 400 px</option></select></label>
+          <label class="select-control" for="qrLevel"><span>Koreksi kesalahan</span><select id="qrLevel"><option value="L">Rendah · L</option><option value="M" selected>Sedang · M</option><option value="Q">Tinggi · Q</option><option value="H">Maksimal · H</option></select></label>
+        </div>
+        <p class="custom-tip">Tips: gunakan warna gelap untuk QR dan warna terang untuk latar agar mudah dipindai.</p>
+      </div>
+      <div class="actions"><button class="btn btn-primary" id="generateBtn" type="button">Buat QR Code <span aria-hidden="true">↗</span></button><button class="btn btn-quiet" id="resetBtn" type="button">Reset</button></div>
+    </section>
+    <aside class="panel preview">
+      <div class="preview-top"><h2>Pratinjau QR Code</h2><span class="live">● LIVE PREVIEW</span></div>
+      <div class="qr-stage">
+        <div class="qr-empty" id="emptyState"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5h14v14H5zM29 5h14v14H29zM5 29h14v14H5zM29 29h6v6h-6zM40 29v5M40 40h-5M35 40v-2"/></svg><strong>QR Code Anda akan tampil di sini</strong><span>Pilih jenis dan masukkan konten, lalu tekan tombol buat QR Code.</span></div>
+        <div class="qr-box" id="qrBox"><div id="qrcode"></div></div>
+      </div>
+      <div class="preview-note" id="previewNote">Belum ada QR Code yang dibuat.</div>
+      <button class="btn download" id="downloadBtn" type="button" disabled>↓ &nbsp; Unduh QR Code (PNG)</button>
+      <div class="foot">QR Code dibuat langsung di browser Anda.</div>
+    </aside>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(() => {
+ const fields=document.getElementById('fields'), buttons=[...document.querySelectorAll('.type')];
+ const qrBox=document.getElementById('qrBox'), empty=document.getElementById('emptyState'), qrTarget=document.getElementById('qrcode');
+ const note=document.getElementById('previewNote'), download=document.getElementById('downloadBtn'), toast=document.getElementById('toast');
+ let type='url', qr=null, currentValue='';
+ const templates={
+  url:`<div class="field"><label for="urlInput">Alamat link / URL</label><input id="urlInput" type="url" placeholder="https://contoh.com" autocomplete="url"><div class="hint">Contoh: https://forms.gle/ atau alamat website lainnya.</div></div>`,
+  text:`<div class="field"><label for="textInput">Teks yang ingin dibagikan</label><textarea id="textInput" placeholder="Tulis pesan, informasi, alamat, atau catatan di sini..."></textarea><div class="hint">Gunakan teks secukupnya agar QR Code mudah dipindai.</div></div>`,
+  wa:`<div class="field"><label for="waNumber">Nomor WhatsApp</label><div class="input-row"><select class="prefix" id="waPrefix" aria-label="Kode negara"><option value="62">+62</option><option value="60">+60</option><option value="65">+65</option><option value="1">+1</option></select><input id="waNumber" inputmode="tel" placeholder="81234567890" autocomplete="tel"></div><div class="hint">Masukkan nomor tanpa angka 0 di depan. Contoh: 81234567890.</div></div><div class="field"><label for="waMessage">Pesan otomatis <span style="font-weight:400;color:#8994a8">(opsional)</span></label><textarea id="waMessage" rows="3" placeholder="Halo, saya ingin bertanya..."></textarea></div>`,
+  phone:`<div class="field"><label for="phoneInput">Nomor telepon</label><div class="input-row"><select class="prefix" id="phonePrefix" aria-label="Kode negara"><option value="+62">+62</option><option value="+60">+60</option><option value="+65">+65</option><option value="+1">+1</option></select><input id="phoneInput" inputmode="tel" placeholder="81234567890" autocomplete="tel"></div><div class="hint">Masukkan nomor tanpa angka 0 di depan. QR akan membuka aplikasi telepon.</div></div>`,
+  wifi:`<div class="field"><label for="wifiName">Nama jaringan (SSID)</label><input id="wifiName" type="text" placeholder="Contoh: WiFi_Rumah" autocomplete="off"><div class="hint">Masukkan nama Wi-Fi persis seperti yang tampil di perangkat.</div></div><div class="field"><label for="wifiSecurity">Keamanan jaringan</label><select id="wifiSecurity" style="width:100%;border:1px solid #dfe5ee;border-radius:11px;padding:13px 14px;background:#fff;font:inherit;font-size:14px;color:#172033"><option value="WPA">WPA / WPA2 / WPA3</option><option value="WEP">WEP</option><option value="nopass">Tanpa kata sandi (Open)</option></select></div><div class="field" id="wifiPasswordField"><label for="wifiPassword">Kata sandi Wi-Fi</label><input id="wifiPassword" type="password" placeholder="Masukkan password Wi-Fi" autocomplete="new-password"><div class="hint">Password tersimpan di dalam QR Code. Bagikan QR hanya kepada orang yang Anda izinkan.</div></div><div class="field"><label style="display:flex;align-items:center;gap:9px;font-weight:600"><input id="wifiHidden" type="checkbox" style="width:16px;height:16px;accent-color:#365cf5"> Jaringan Wi-Fi tersembunyi</label></div>`
+ };
+ function showToast(msg){toast.textContent=msg;toast.classList.add('show');clearTimeout(showToast.t);showToast.t=setTimeout(()=>toast.classList.remove('show'),2400)}
+ function choose(t){type=t;buttons.forEach(b=>b.classList.toggle('active',b.dataset.type===t));fields.innerHTML=templates[t];clearQR()}
+ buttons.forEach(b=>b.addEventListener('click',()=>choose(b.dataset.type)));
+ fields.addEventListener('change',e=>{
+  if(e.target.id==='wifiSecurity'){
+   const passwordField=document.getElementById('wifiPasswordField');
+   if(passwordField) passwordField.style.display=e.target.value==='nopass'?'none':'block';
+  }
+ });
+
+ function clearQR(){qr=null;currentValue='';qrTarget.innerHTML='';qrBox.style.display='none';empty.style.display='block';download.disabled=true;note.textContent='Belum ada QR Code yang dibuat.'}
+ function getValue(){
+  if(type==='url'){let v=document.getElementById('urlInput').value.trim();if(!v)throw Error('Masukkan alamat link terlebih dahulu.');if(!/^https?:\/\//i.test(v))v='https://'+v;try{new URL(v)}catch(e){throw Error('Alamat link belum valid. Periksa kembali URL Anda.')}return v}
+  if(type==='text'){let v=document.getElementById('textInput').value.trim();if(!v)throw Error('Masukkan teks terlebih dahulu.');return v}
+  if(type==='wa'){let n=document.getElementById('waNumber').value.replace(/\D/g,'');if(n.startsWith('0'))n=n.slice(1);if(n.length<7)throw Error('Masukkan nomor WhatsApp yang valid.');let prefix=document.getElementById('waPrefix').value;let msg=document.getElementById('waMessage').value.trim();return 'https://wa.me/'+prefix+n+(msg?'?text='+encodeURIComponent(msg):'')}
+  if(type==='phone'){let n=document.getElementById('phoneInput').value.replace(/\D/g,'');if(n.startsWith('0'))n=n.slice(1);if(n.length<7)throw Error('Masukkan nomor telepon yang valid.');return 'tel:'+document.getElementById('phonePrefix').value+n}
+  if(type==='wifi'){
+   const ssid=document.getElementById('wifiName').value.trim();
+   const security=document.getElementById('wifiSecurity').value;
+   const password=document.getElementById('wifiPassword')?.value||'';
+   const hidden=document.getElementById('wifiHidden').checked;
+   if(!ssid)throw Error('Masukkan nama jaringan Wi-Fi terlebih dahulu.');
+   if(security!=='nopass'&&!password)throw Error('Masukkan kata sandi Wi-Fi.');
+   const escapeWifi=s=>s.replace(/([\\\\;,:"])/g,'\\\\$1');
+   return 'WIFI:T:'+security+';S:'+escapeWifi(ssid)+';'+(security==='nopass'?'':'P:'+escapeWifi(password)+';')+'H:'+(hidden?'true':'false')+';;';
+  }
+ }
+ function generate(){
+  if(typeof QRCode==='undefined'){showToast('Koneksi internet diperlukan untuk memuat generator QR.');return}
+  try{const value=getValue();qrTarget.innerHTML='';qrBox.style.display='block';empty.style.display='none';
+   const size=parseInt(document.getElementById('qrSize').value,10);
+   const level=document.getElementById('qrLevel').value;
+   const correction={L:QRCode.CorrectLevel.L,M:QRCode.CorrectLevel.M,Q:QRCode.CorrectLevel.Q,H:QRCode.CorrectLevel.H};
+   qr=new QRCode(qrTarget,{text:value,width:size,height:size,colorDark:document.getElementById('qrDark').value,colorLight:document.getElementById('qrLight').value,correctLevel:correction[level]});
+   currentValue=value;download.disabled=false;note.textContent='Berhasil dibuat · Siap dipindai';}
+  catch(e){showToast(e.message)}
+ }
+ document.getElementById('generateBtn').addEventListener('click',generate);
+ document.getElementById('resetBtn').addEventListener('click',()=>{choose('url');showToast('Formulir berhasil direset.')});
+ document.getElementById('resetStyleBtn').addEventListener('click',()=>{
+  document.getElementById('qrDark').value='#202124';
+  document.getElementById('qrLight').value='#ffffff';
+  document.getElementById('qrSize').value='240';
+  document.getElementById('qrLevel').value='M';
+  showToast('Pengaturan QR dikembalikan ke default.');
+ });
+ download.addEventListener('click',()=>{
+  if(!qr)return;const canvas=qrTarget.querySelector('canvas');const img=qrTarget.querySelector('img');let url;
+  if(canvas)url=canvas.toDataURL('image/png');else if(img&&img.src)url=img.src;else{showToast('QR Code belum siap.');return}
+  const a=document.createElement('a');a.href=url;a.download='qr-code.png';document.body.appendChild(a);a.click();a.remove();
+ });
+ fields.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();generate()}});
+})();
+</script>
+</body>
+</html>
