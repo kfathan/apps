@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OrdinaryPDFTools - Alat PDF Sederhana & Cepat</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- pdf-lib untuk manipulasi PDF (Merge, Split, Rearrange, Remove, Create) -->
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <!-- pdf.js untuk merender halaman PDF ke Canvas (Thumbnail & Kompresi) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- SortableJS untuk fitur Drag & Drop Rearrange halaman -->
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Kustomisasi scrollbar halus */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .drop-zone-active {
+            border-color: #2563eb !important;
+            background-color: #eff6ff !important;
+        }
+        .sortable-ghost {
+            opacity: 0.4;
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header / Navbar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-blue-600 text-white p-2 rounded-xl shadow-sm">
+                    <i data-lucide="file-text" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-900 tracking-tight leading-none">OrdinaryPDFTools</h1>
+                    <p class="text-xs text-slate-500 mt-0.5">100% Lokal di Browser &bull; Aman & Cepat</p>
+                </div>
+            </div>
+            <div class="hidden sm:flex items-center space-x-2 text-xs font-medium text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                <span>File tidak pernah diunggah ke server</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Navigation Tabs -->
+        <div class="flex overflow-x-auto pb-2 mb-6 gap-2 no-scrollbar" id="toolTabs">
+            <button onclick="switchTool('merge')" data-tool="merge" class="tool-tab flex items-center space-x-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap bg-blue-600 text-white shadow-sm">
+                <i data-lucide="layers" class="w-4 h-4"></i>
+                <span>Merge PDF</span>
+            </button>
+            <button onclick="switchTool('split')" data-tool="split" class="tool-tab flex items-center space-x-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">
+                <i data-lucide="scissors" class="w-4 h-4"></i>
+                <span>Split PDF</span>
+            </button>
+            <button onclick="switchTool('compress')" data-tool="compress" class="tool-tab flex items-center space-x-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">
+                <i data-lucide="minimize-2" class="w-4 h-4"></i>
+                <span>Kompres PDF</span>
+            </button>
+            <button onclick="switchTool('rearrange')" data-tool="rearrange" class="tool-tab flex items-center space-x-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">
+                <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+                <span>Rearrange Page</span>
+            </button>
+            <button onclick="switchTool('remove')" data-tool="remove" class="tool-tab flex items-center space-x-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap bg-white text-slate-600 hover:bg-slate-100 border border-slate-200">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                <span>Remove Page</span>
+            </button>
+        </div>
+
+        <!-- Workspace Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            
+            <!-- Tool Header -->
+            <div class="px-6 py-5 border-b border-slate-100 bg-slate-50/50">
+                <h2 id="toolTitle" class="text-lg font-bold text-slate-900">Merge PDF (Gabungkan PDF)</h2>
+                <p id="toolDesc" class="text-sm text-slate-500 mt-1">Gabungkan beberapa file PDF menjadi satu dokumen utuh. Anda dapat mengatur urutan file sebelum digabungkan.</p>
+            </div>
+
+            <!-- Tool Body -->
+            <div class="p-6">
+                
+                <!-- ======================= 1. MERGE PDF ======================= -->
+                <div id="panel-merge" class="tool-panel">
+                    <div id="mergeDropZone" class="border-2 border-dashed border-slate-300 rounded-xl p-8 text-center hover:border-blue-400 transition-colors cursor-pointer bg-slate-50/50">
+                        <input type="file" id="mergeInput" accept=".pdf" multiple class="hidden">
+                        <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-medium text-slate-700">Klik untuk memilih beberapa file PDF atau seret ke sini</p>
+                        <p class="text-xs text-slate-400 mt-1">Pilih minimal 2 file PDF</p>
+                    </div>
+
+                    <!-- Daftar File Merge -->
+                    <div id="mergeFileList" class="mt-6 space-y-2 hidden">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Daftar File (<span id="mergeCount">0</span>)</span>
+                            <button onclick="clearMergeFiles()" class="text-xs text-red-600 hover:underline font-medium">Hapus Semua</button>
+                        </div>
+                        <ul id="mergeItems" class="space-y-2"></ul>
+                        <div class="pt-4 flex justify-end">
+                            <button onclick="processMerge()" class="inline-flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-medium shadow-sm transition-colors">
+                                <i data-lucide="layers" class="w-4 h-4"></i>
+                                <span>Gabungkan & Unduh PDF</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ======================= 2. SPLIT PDF ======================= -->
+                <div id="panel-split" class="tool-panel hidden">
+                    <div id="splitDropZone" class="border-2 border-dashed border-slate-300 rounded-xl p-8 text-center hover:border-blue-400 transition-colors cursor-pointer bg-slate-50/50">
+                        <input type="file" id="splitInput" accept=".pdf" class="hidden">
+                        <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="file-up" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-medium text-slate-700">Pilih 1 file PDF untuk dipisahkan</p>
+                        <p class="text-xs text-slate-400 mt-1">Atau seret file ke area ini</p>
+                    </div>
+
+                    <div id="splitOptions" class="mt-6 hidden space-y-5">
+                        <div class="flex items-center justify-between bg-slate-50 p-4 rounded-xl border border-slate-200">
+                            <div class="flex items-center space-x-3">
+                                <i data-lucide="file-text" class="w-8 h-8 text-red-500"></i>
+                                <div>
+                                    <p id="splitFileName" class="text-sm font-semibold text-slate-800"></p>
+                                    <p id="splitFileInfo" class="text-xs text-slate-500"></p>
+                                </div>
+                            </div>
+                            <button onclick="resetSplit()" class="text-xs text-slate-500 hover:text-red-600 font-medium">Ganti File</button>
+                        </div>
+
+                        <div class="grid sm:grid-cols-2 gap-4">
+                            <label class="border rounded-xl p-4 cursor-pointer flex items-start space-x-3 hover:bg-slate-50 transition-colors">
+                                <input type="radio" name="splitMode" value="range" checked class="mt-1 text-blue-600" onchange="toggleSplitMode()">
+                                <div>
+                                    <p class="text-sm font-semibold text-slate-800">Ekstrak Rentang Halaman</p>
+                                    <p class="text-xs text-slate-500 mt-0.5">Contoh: 1-3, 5, 7-9</p>
+                                </div>
+                            </label>
+                            <label class="border rounded-xl p-4 cursor-pointer flex items-start space-x-3 hover:bg-slate-50 transition-colors">
+                                <input type="radio" name="splitMode" value="all" class="mt-1 text-blue-600" onchange="toggleSplitMode()">
+                                <div>
+                                    <p class="text-sm font-semibold text-slate-800">Pisahkan Setiap Halaman</p>
+                                    <p class="text-xs text-slate-500 mt-0.5">Unduh setiap halaman sebagai PDF terpisah</p>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div id="splitRangeInputContainer">
+                            <label class="block text-sm font-medium text-slate-700 mb-1.5">Masukkan Nomor / Rentang Halaman</label>
+                            <input type="text" id="splitRangeInput" placeholder="Contoh: 1-3, 5" class="w-full sm:w-96 px-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        </div>
+
+                        <div class="pt-2 flex justify-end">
+                            <button onclick="processSplit()" class="inline-flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-medium shadow-sm transition-colors">
+                                <i data-lucide="scissors" class="w-4 h-4"></i>
+                                <span>Proses & Unduh Split PDF</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ======================= 3. COMPRESS PDF ======================= -->
+                <div id="panel-compress" class="tool-panel hidden">
+                    <div id="compressDropZone" class="border-2 border-dashed border-slate-300 rounded-xl p-8 text-center hover:border-blue-400 transition-colors cursor-pointer bg-slate-50/50">
+                        <input type="file" id="compressInput" accept=".pdf" class="hidden">
+                        <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="minimize-2" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-medium text-slate-700">Pilih 1 file PDF untuk dikompres</p>
+                        <p class="text-xs text-slate-400 mt-1">Ukuran file akan diperkecil langsung di perangkat Anda</p>
+                    </div>
+
+                    <div id="compressOptions" class="mt-6 hidden space-y-5">
+                        <div class="flex items-center justify-between bg-slate-50 p-4 rounded-xl border border-slate-200">
+                            <div class="flex items-center space-x-3">
+                                <i data-lucide="file-text" class="w-8 h-8 text-red-500"></i>
+                                <div>
+                                    <p id="compressFileName" class="text-sm font-semibold text-slate-800"></p>
+                                    <p id="compressFileInfo" class="text-xs text-slate-500"></p>
+                                </div>
+                            </div>
+                            <button onclick="resetCompress()" class="text-xs text-slate-500 hover:text-red-600 font-medium">Ganti File</button>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-3">Pilih Tingkat Kompresi:</label>
+                            <div class="grid sm:grid-cols-3 gap-4">
+                                <label class="border rounded-xl p-4 cursor-pointer hover:bg-slate-50 transition-colors">
+                                    <div class="flex items-center space-x-2">
+                                        <input type="radio" name="compressLevel" value="low" class="text-blue-600">
+                                        <span class="text-sm font-bold text-slate-800">Ringan</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-1.5">Teks tetap vektor tajam. Hanya membersihkan struktur PDF.</p>
+                                </label>
+                                <label class="border border-blue-200 bg-blue-50/30 rounded-xl p-4 cursor-pointer hover:bg-blue-50/60 transition-colors">
+                                    <div class="flex items-center space-x-2">
+                                        <input type="radio" name="compressLevel" value="medium" checked class="text-blue-600">
+                                        <span class="text-sm font-bold text-slate-800">Seimbang (Disarankan)</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-1.5">Kualitas gambar baik (1.2x, 65% JPEG) dengan pengurangan ukuran optimal.</p>
+                                </label>
+                                <label class="border rounded-xl p-4 cursor-pointer hover:bg-slate-50 transition-colors">
+                                    <div class="flex items-center space-x-2">
+                                        <input type="radio" name="compressLevel" value="high" class="text-blue-600">
+                                        <span class="text-sm font-bold text-slate-800">Maksimal</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-1.5">Ukuran file terkecil (1.0x, 45% JPEG). Cocok untuk arsip/email.</p>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div id="compressResult" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-sm text-emerald-800 flex items-center justify-between">
+                            <div>
+                                <p class="font-semibold">Kompresi Selesai!</p>
+                                <p id="compressResultText" class="text-xs mt-0.5"></p>
+                            </div>
+                            <i data-lucide="check-circle-2" class="w-6 h-6 text-emerald-600"></i>
+                        </div>
+
+                        <div class="pt-2 flex justify-end">
+                            <button onclick="processCompress()" class="inline-flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-medium shadow-sm transition-colors">
+                                <i data-lucide="minimize-2" class="w-4 h-4"></i>
+                                <span>Kompres & Unduh PDF</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ======================= 4. REARRANGE PDF ======================= -->
+                <div id="panel-rearrange" class="tool-panel hidden">
+                    <div id="rearrangeDropZone" class="border-2 border-dashed border-slate-300 rounded-xl p-8 text-center hover:border-blue-400 transition-colors cursor-pointer bg-slate-50/50">
+                        <input type="file" id="rearrangeInput" accept=".pdf" class="hidden">
+                        <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="arrow-left-right" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-medium text-slate-700">Pilih 1 file PDF untuk mengatur ulang urutan halaman</p>
+                    </div>
+
+                    <div id="rearrangeWorkspace" class="mt-6 hidden">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                            <div class="flex items-center space-x-2 text-sm text-slate-700">
+                                <i data-lucide="hand" class="w-4 h-4 text-blue-600"></i>
+                                <span>Seret (drag & drop) kotak halaman untuk mengubah urutannya.</span>
+                            </div>
+                            <button onclick="resetRearrange()" class="text-xs text-red-600 hover:underline font-medium">Ganti File</button>
+                        </div>
+
+                        <!-- Grid Halaman -->
+                        <div id="rearrangeGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
+
+                        <div class="pt-6 flex justify-end">
+                            <button onclick="processRearrange()" class="inline-flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-medium shadow-sm transition-colors">
+                                <i data-lucide="save" class="w-4 h-4"></i>
+                                <span>Simpan Urutan & Unduh PDF</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ======================= 5. REMOVE PAGE ======================= -->
+                <div id="panel-remove" class="tool-panel hidden">
+                    <div id="removeDropZone" class="border-2 border-dashed border-slate-300 rounded-xl p-8 text-center hover:border-blue-400 transition-colors cursor-pointer bg-slate-50/50">
+                        <input type="file" id="removeInput" accept=".pdf" class="hidden">
+                        <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="trash-2" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-medium text-slate-700">Pilih 1 file PDF untuk menghapus halaman tertentu</p>
+                    </div>
+
+                    <div id="removeWorkspace" class="mt-6 hidden">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                            <div class="flex items-center space-x-2 text-sm text-slate-700">
+                                <i data-lucide="mouse-pointer-click" class="w-4 h-4 text-red-500"></i>
+                                <span>Klik pada halaman yang ingin <strong>dihapus</strong>. (<span id="removeSelectedCount" class="font-bold text-red-600">0</span> halaman ditandai)</span>
+                            </div>
+                            <button onclick="resetRemove()" class="text-xs text-red-600 hover:underline font-medium">Ganti File</button>
+                        </div>
+
+                        <!-- Grid Halaman -->
+                        <div id="removeGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
+
+                        <div class="pt-6 flex justify-end">
+                            <button onclick="processRemove()" class="inline-flex items-center space-x-2 bg-red-600 hover:bg-red-700 text-white px-6 py-3 rounded-xl font-medium shadow-sm transition-colors">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                <span>Hapus Halaman Terpilih & Unduh</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-5 text-center text-xs text-slate-500 mt-auto">
+        <p>&copy; 2026 <strong>OrdinaryPDFTools</strong>. Dibuat untuk kecepatan, kemudahan, dan privasi penuh.</p>
+    </footer>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center">
+        <div class="bg-white rounded-2xl p-6 shadow-xl flex flex-col items-center max-w-xs w-full mx-4">
+            <div class="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-4"></div>
+            <p id="loadingText" class="text-sm font-semibold text-slate-800 text-center">Memproses PDF...</p>
+            <p id="loadingSubtext" class="text-xs text-slate-500 mt-1 text-center">Mohon tunggu sebentar</p>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification (Pengganti alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform transition-all duration-300 translate-y-20 opacity-0 pointer-events-none">
+        <div id="toastInner" class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm flex items-center space-x-3">
+            <i id="toastIcon" data-lucide="info" class="w-4 h-4 text-blue-400"></i>
+            <span id="toastMessage">Pesan notifikasi</span>
+        </div>
+    </div>
+
+    <script>
+        // Konfigurasi Worker PDF.js
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // Inisialisasi ikon Lucide
+        lucide.createIcons();
+
+        // Data metadata untuk setiap tool
+        const toolMeta = {
+            merge: {
+                title: 'Merge PDF (Gabungkan PDF)',
+                desc: 'Gabungkan beberapa file PDF menjadi satu dokumen utuh. Anda dapat mengatur urutan file sebelum digabungkan.'
+            },
+            split: {
+                title: 'Split PDF (Pisahkan PDF)',
+                desc: 'Ekstrak rentang halaman tertentu atau pisahkan setiap halaman menjadi file PDF mandiri.'
+            },
+            compress: {
+                title: 'Kompres PDF',
+                desc: 'Perkecil ukuran file PDF Anda langsung di browser dengan pilihan tingkat kompresi.'
+            },
+            rearrange: {
+                title: 'Rearrange PDF Page (Atur Ulang Halaman)',
+                desc: 'Ubah posisi dan urutan halaman PDF dengan mudah menggunakan fitur drag & drop.'
+            },
+            remove: {
+                title: 'Remove PDF Page (Hapus Halaman)',
+                desc: 'Pilih dan hapus halaman yang tidak diperlukan dari dokumen PDF Anda.'
+            }
+        };
+
+        // Fungsi berpindah tab
+        function switchTool(toolId) {
+            // Update tombol tab
+            document.querySelectorAll('.tool-tab').forEach(btn => {
+                if (btn.dataset.tool === toolId) {
+                    btn.className = 'tool-tab flex items-center space-x-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap bg-blue-600 text-white shadow-sm';
+                } else {
+                    btn.className = 'tool-tab flex items-center space-x-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap bg-white text-slate-600 hover:bg-slate-100 border border-slate-200';
+                }
+            });
+
+            // Update panel
+            document.querySelectorAll('.tool-panel').forEach(panel => panel.classList.add('hidden'));
+            document.getElementById(`panel-${toolId}`).classList.remove('hidden');
+
+            // Update judul & deskripsi
+            document.getElementById('toolTitle').textContent = toolMeta[toolId].title;
+            document.getElementById('toolDesc').textContent = toolMeta[toolId].desc;
+        }
+
+        // Utilitas Loading & Toast
+        function showLoading(text = 'Memproses...', subtext = 'Mohon tunggu sebentar') {
+            document.getElementById('loadingText').textContent = text;
+            document.getElementById('loadingSubtext').textContent = subtext;
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.add('hidden');
+        }
+
+        let toastTimeout;
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const msg = document.getElementById('toastMessage');
+            const inner = document.getElementById('toastInner');
+            msg.textContent = message;
+
+            if (type === 'error') {
+                inner.className = 'bg-red-600 text-white px-4 py-3 rounded-xl shadow-lg text-sm flex items-center space-x-3';
+            } else if (type === 'success') {
+                inner.className = 'bg-emerald-600 text-white px-4 py-3 rounded-xl shadow-lg text-sm flex items-center space-x-3';
+            } else {
+                inner.className = 'bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm flex items-center space-x-3';
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3500);
+        }
+
+        // Utilitas Format Ukuran File
+        function formatBytes(bytes, decimals = 2) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const dm = decimals < 0 ? 0 : decimals;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+        }
+
+        // Utilitas Unduh Blob / Uint8Array
+        function downloadFile(data, filename, type = 'application/pdf') {
+            const blob = new Blob([data], { type });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        // Utilitas Setup Drop Zone
+        function setupDropZone(zoneId, inputId, onFilesSelected) {
+            const zone = document.getElementById(zoneId);
+            const input = document.getElementById(inputId);
+
+            zone.addEventListener('click', () => input.click());
+            input.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    onFilesSelected(Array.from(e.target.files));
+                    input.value = '';
+                }
+            });
+
+            zone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                zone.classList.add('drop-zone-active');
+            });
+            zone.addEventListener('dragleave', () => zone.classList.remove('drop-zone-active'));
+            zone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                zone.classList.remove('drop-zone-active');
+                const files = Array.from(e.dataTransfer.files).filter(f => f.type === 'application/pdf');
+                if (files.length > 0) {
+                    onFilesSelected(files);
+                } else {
+                    showToast('Harap pilih file berformat PDF.', 'error');
+                }
+            });
+        }
+
+        // =========================================================================
+        // 1. LOGIKA MERGE PDF
+        // =========================================================================
+        let mergeFiles = [];
+
+        setupDropZone('mergeDropZone', 'mergeInput', (files) => {
+            mergeFiles.push(...files);
+            renderMergeList();
+        });
+
+        function renderMergeList() {
+            const container = document.getElementById('mergeFileList');
+            const list = document.getElementById('mergeItems');
+            const count = document.getElementById('mergeCount');
+
+            count.textContent = mergeFiles.length;
+            if (mergeFiles.length === 0) {
+                container.classList.add('hidden');
+                return;
+            }
+            container.classList.remove('hidden');
+            list.innerHTML = '';
+
+            mergeFiles.forEach((file, idx) => {
+                const li = document.createElement('li');
+                li.className = 'flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-4 py-3';
+                li.innerHTML = `
+                    <div class="flex items-center space-x-3 overflow-hidden">
+                        <span class="bg-blue-100 text-blue-700 text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0">${idx + 1}</span>
+                        <div class="truncate">
+                            <p class="text-sm font-medium text-slate-800 truncate">${file.name}</p>
+                            <p class="text-xs text-slate-500">${formatBytes(file.size)}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-1 flex-shrink-0">
+                        <button onclick="moveMergeFile(${idx}, -1)" ${idx === 0 ? 'disabled class="p-1.5 text-slate-300"' : 'class="p-1.5 text-slate-500 hover:text-blue-600"'} title="Naik">
+                            <i data-lucide="chevron-up" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="moveMergeFile(${idx}, 1)" ${idx === mergeFiles.length - 1 ? 'disabled class="p-1.5 text-slate-300"' : 'class="p-1.5 text-slate-500 hover:text-blue-600"'} title="Turun">
+                            <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="removeMergeFile(${idx})" class="p-1.5 text-slate-400 hover:text-red-600" title="Hapus">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+                list.appendChild(li);
+            });
+            lucide.createIcons();
+        }
+
+        function moveMergeFile(idx, dir) {
+            const newIdx = idx + dir;
+            if (newIdx < 0 || newIdx >= mergeFiles.length) return;
+            const temp = mergeFiles[idx];
+            mergeFiles[idx] = mergeFiles[newIdx];
+            mergeFiles[newIdx] = temp;
+            renderMergeList();
+        }
+
+        function removeMergeFile(idx) {
+            mergeFiles.splice(idx, 1);
+            renderMergeList();
+        }
+
+        function clearMergeFiles() {
+            mergeFiles = [];
+            renderMergeList();
+        }
+
+        async function processMerge() {
+            if (mergeFiles.length < 2) {
+                showToast('Pilih minimal 2 file PDF untuk digabungkan.', 'error');
+                return;
+            }
+            try {
+                showLoading('Menggabungkan PDF...', `Memproses ${mergeFiles.length} file`);
+                const mergedPdf = await PDFLib.PDFDocument.create();
+
+                for (const file of mergeFiles) {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdf = await PDFLib.PDFDocument.load(arrayBuffer);
+                    const copiedPages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
+                    copiedPages.forEach(page => mergedPdf.addPage(page));
+                }
+
+                const pdfBytes = await mergedPdf.save();
+                downloadFile(pdfBytes, 'OrdinaryPDF_Merged.pdf');
+                showToast('File PDF berhasil digabungkan!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal menggabungkan PDF. Pastikan file tidak terenkripsi.', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // =========================================================================
+        // 2. LOGIKA SPLIT PDF
+        // =========================================================================
+        let splitFileData = null;
+        let splitTotalPages = 0;
+
+        setupDropZone('splitDropZone', 'splitInput', async (files) => {
+            const file = files[0];
+            try {
+                showLoading('Membaca file PDF...');
+                const buf = await file.arrayBuffer();
+                const pdf = await PDFLib.PDFDocument.load(buf);
+                splitFileData = { name: file.name, buffer: buf, size: file.size };
+                splitTotalPages = pdf.getPageCount();
+
+                document.getElementById('splitDropZone').classList.add('hidden');
+                document.getElementById('splitOptions').classList.remove('hidden');
+                document.getElementById('splitFileName').textContent = file.name;
+                document.getElementById('splitFileInfo').textContent = `${formatBytes(file.size)} • ${splitTotalPages} halaman`;
+                document.getElementById('splitRangeInput').value = `1-${splitTotalPages}`;
+            } catch (err) {
+                showToast('Gagal membaca file PDF.', 'error');
+            } finally {
+                hideLoading();
+            }
+        });
+
+        function toggleSplitMode() {
+            const mode = document.querySelector('input[name="splitMode"]:checked').value;
+            document.getElementById('splitRangeInputContainer').classList.toggle('hidden', mode === 'all');
+        }
+
+        function resetSplit() {
+            splitFileData = null;
+            document.getElementById('splitDropZone').classList.remove('hidden');
+            document.getElementById('splitOptions').classList.add('hidden');
+        }
+
+        function parsePageRange(str, max) {
+            const pages = new Set();
+            const parts = str.split(',');
+            for (const part of parts) {
+                const p = part.trim();
+                if (!p) continue;
+                if (p.includes('-')) {
+                    const [start, end] = p.split('-').map(n => parseInt(n.trim()));
+                    if (!isNaN(start) && !isNaN(end)) {
+                        for (let i = Math.max(1, start); i <= Math.min(max, end); i++) {
+                            pages.add(i - 1);
+                        }
+                    }
+                } else {
+                    const num = parseInt(p);
+                    if (!isNaN(num) && num >= 1 && num <= max) {
+                        pages.add(num - 1);
+                    }
+                }
+            }
+            return Array.from(pages).sort((a, b) => a - b);
+        }
+
+        async function processSplit() {
+            if (!splitFileData) return;
+            const mode = document.querySelector('input[name="splitMode"]:checked').value;
+
+            try {
+                showLoading('Memisahkan halaman PDF...');
+                const srcPdf = await PDFLib.PDFDocument.load(splitFileData.buffer);
+
+                if (mode === 'range') {
+                    const rangeStr = document.getElementById('splitRangeInput').value;
+                    const pageIndices = parsePageRange(rangeStr, splitTotalPages);
+                    if (pageIndices.length === 0) {
+                        showToast('Rentang halaman tidak valid.', 'error');
+                        return;
+                    }
+                    const newPdf = await PDFLib.PDFDocument.create();
+                    const copied = await newPdf.copyPages(srcPdf, pageIndices);
+                    copied.forEach(p => newPdf.addPage(p));
+                    const bytes = await newPdf.save();
+                    downloadFile(bytes, `Split_${splitFileData.name}`);
+                    showToast('Halaman berhasil diekstrak!', 'success');
+                } else {
+                    for (let i = 0; i < splitTotalPages; i++) {
+                        const newPdf = await PDFLib.PDFDocument.create();
+                        const [copied] = await newPdf.copyPages(srcPdf, [i]);
+                        newPdf.addPage(copied);
+                        const bytes = await newPdf.save();
+                        downloadFile(bytes, `Hal_${i + 1}_${splitFileData.name}`);
+                    }
+                    showToast(`${splitTotalPages} file halaman berhasil diunduh!`, 'success');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Terjadi kesalahan saat memisahkan PDF.', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // =========================================================================
+        // 3. LOGIKA COMPRESS PDF
+        // =========================================================================
+        let compressFileData = null;
+
+        setupDropZone('compressDropZone', 'compressInput', async (files) => {
+            const file = files[0];
+            try {
+                showLoading('Membaca file PDF...');
+                const buf = await file.arrayBuffer();
+                const pdf = await PDFLib.PDFDocument.load(buf);
+                compressFileData = { name: file.name, buffer: buf, size: file.size, pages: pdf.getPageCount() };
+
+                document.getElementById('compressDropZone').classList.add('hidden');
+                document.getElementById('compressOptions').classList.remove('hidden');
+                document.getElementById('compressResult').classList.add('hidden');
+                document.getElementById('compressFileName').textContent = file.name;
+                document.getElementById('compressFileInfo').textContent = `Ukuran asli: ${formatBytes(file.size)} • ${compressFileData.pages} halaman`;
+            } catch (err) {
+                showToast('Gagal membaca file PDF.', 'error');
+            } finally {
+                hideLoading();
+            }
+        });
+
+        function resetCompress() {
+            compressFileData = null;
+            document.getElementById('compressDropZone').classList.remove('hidden');
+            document.getElementById('compressOptions').classList.add('hidden');
+        }
+
+        async function processCompress() {
+            if (!compressFileData) return;
+            const level = document.querySelector('input[name="compressLevel"]:checked').value;
+
+            try {
+                let finalBytes;
+
+                if (level === 'low') {
+                    // Kompresi Ringan: Bersihkan objek menggunakan pdf-lib tanpa rasterize
+                    showLoading('Mengoptimalkan struktur PDF...');
+                    const pdfDoc = await PDFLib.PDFDocument.load(compressFileData.buffer);
+                    finalBytes = await pdfDoc.save({ useObjectStreams: true });
+                } else {
+                    // Kompresi Seimbang / Maksimal: Render ulang ke canvas -> JPEG -> PDF
+                    const scale = level === 'medium' ? 1.2 : 1.0;
+                    const quality = level === 'medium' ? 0.65 : 0.45;
+
+                    const loadingTask = pdfjsLib.getDocument({ data: compressFileData.buffer.slice(0) });
+                    const pdfJsDoc = await loadingTask.promise;
+                    const newPdf = await PDFLib.PDFDocument.create();
+
+                    for (let i = 1; i <= pdfJsDoc.numPages; i++) {
+                        showLoading(`Mengompres halaman ${i} / ${pdfJsDoc.numPages}...`, 'Memproses gambar di browser');
+                        const page = await pdfJsDoc.getPage(i);
+                        const viewport = page.getViewport({ scale });
+
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        canvas.width = viewport.width;
+                        canvas.height = viewport.height;
+
+                        await page.render({ canvasContext: ctx, viewport }).promise;
+                        const jpgDataUrl = canvas.toDataURL('image/jpeg', quality);
+                        const jpgBytes = await fetch(jpgDataUrl).then(res => res.arrayBuffer());
+                        const jpgImage = await newPdf.embedJpg(jpgBytes);
+
+                        // Gunakan dimensi halaman asli (skala 1.0)
+                        const origViewport = page.getViewport({ scale: 1.0 });
+                        const newPage = newPdf.addPage([origViewport.width, origViewport.height]);
+                        newPage.drawImage(jpgImage, {
+                            x: 0,
+                            y: 0,
+                            width: origViewport.width,
+                            height: origViewport.height
+                        });
+                    }
+                    finalBytes = await newPdf.save();
+                }
+
+                const newSize = finalBytes.byteLength;
+                const savedPercent = (((compressFileData.size - newSize) / compressFileData.size) * 100).toFixed(1);
+                const resultText = savedPercent > 0
+                    ? `Ukuran berkurang dari ${formatBytes(compressFileData.size)} menjadi ${formatBytes(newSize)} (Hemat ${savedPercent}%).`
+                    : `Ukuran hasil: ${formatBytes(newSize)} (File asli sudah sangat optimal).`;
+
+                document.getElementById('compressResultText').textContent = resultText;
+                document.getElementById('compressResult').classList.remove('hidden');
+
+                downloadFile(finalBytes, `Compressed_${compressFileData.name}`);
+                showToast('Kompresi selesai!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal mengompres file PDF.', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // =========================================================================
+        // 4. LOGIKA REARRANGE PDF
+        // =========================================================================
+        let rearrangeFileData = null;
+        let sortableInstance = null;
+
+        setupDropZone('rearrangeDropZone', 'rearrangeInput', async (files) => {
+            const file = files[0];
+            try {
+                showLoading('Merender pratinjau halaman...');
+                const buf = await file.arrayBuffer();
+                rearrangeFileData = { name: file.name, buffer: buf };
+
+                const grid = document.getElementById('rearrangeGrid');
+                grid.innerHTML = '';
+
+                const loadingTask = pdfjsLib.getDocument({ data: buf.slice(0) });
+                const pdf = await loadingTask.promise;
+
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const viewport = page.getViewport({ scale: 0.4 });
+
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    canvas.className = 'w-full h-auto rounded-lg border border-slate-200 bg-white shadow-sm';
+
+                    await page.render({ canvasContext: ctx, viewport }).promise;
+
+                    const card = document.createElement('div');
+                    card.className = 'cursor-move bg-slate-50 border border-slate-200 rounded-xl p-2 flex flex-col items-center hover:border-blue-400 transition-colors';
+                    card.dataset.pageIndex = i - 1;
+                    card.appendChild(canvas);
+
+                    const label = document.createElement('span');
+                    label.className = 'text-xs font-semibold text-slate-600 mt-2';
+                    label.textContent = `Hal. ${i}`;
+                    card.appendChild(label);
+
+                    grid.appendChild(card);
+                }
+
+                if (sortableInstance) sortableInstance.destroy();
+                sortableInstance = Sortable.create(grid, {
+                    animation: 150,
+                    ghostClass: 'sortable-ghost'
+                });
+
+                document.getElementById('rearrangeDropZone').classList.add('hidden');
+                document.getElementById('rearrangeWorkspace').classList.remove('hidden');
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal memuat pratinjau PDF.', 'error');
+            } finally {
+                hideLoading();
+            }
+        });
+
+        function resetRearrange() {
+            rearrangeFileData = null;
+            document.getElementById('rearrangeDropZone').classList.remove('hidden');
+            document.getElementById('rearrangeWorkspace').classList.add('hidden');
+        }
+
+        async function processRearrange() {
+            if (!rearrangeFileData) return;
+            try {
+                showLoading('Menyimpan urutan baru...');
+                const cards = document.querySelectorAll('#rearrangeGrid > div');
+                const newOrderIndices = Array.from(cards).map(c => parseInt(c.dataset.pageIndex));
+
+                const srcPdf = await PDFLib.PDFDocument.load(rearrangeFileData.buffer);
+                const newPdf = await PDFLib.PDFDocument.create();
+                const copiedPages = await newPdf.copyPages(srcPdf, newOrderIndices);
+                copiedPages.forEach(p => newPdf.addPage(p));
+
+                const bytes = await newPdf.save();
+                downloadFile(bytes, `Rearranged_${rearrangeFileData.name}`);
+                showToast('Urutan halaman berhasil diperbarui!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal menyimpan urutan halaman.', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // =========================================================================
+        // 5. LOGIKA REMOVE PAGE
+        // =========================================================================
+        let removeFileData = null;
+        let removeSelectedPages = new Set();
+
+        setupDropZone('removeDropZone', 'removeInput', async (files) => {
+            const file = files[0];
+            try {
+                showLoading('Merender pratinjau halaman...');
+                const buf = await file.arrayBuffer();
+                removeFileData = { name: file.name, buffer: buf, total: 0 };
+                removeSelectedPages.clear();
+                document.getElementById('removeSelectedCount').textContent = '0';
+
+                const grid = document.getElementById('removeGrid');
+                grid.innerHTML = '';
+
+                const loadingTask = pdfjsLib.getDocument({ data: buf.slice(0) });
+                const pdf = await loadingTask.promise;
+                removeFileData.total = pdf.numPages;
+
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const viewport = page.getViewport({ scale: 0.4 });
+
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    canvas.className = 'w-full h-auto rounded-lg border border-slate-200 bg-white shadow-sm';
+
+                    await page.render({ canvasContext: ctx, viewport }).promise;
+
+                    const card = document.createElement('div');
+                    card.className = 'relative cursor-pointer bg-slate-50 border-2 border-slate-200 rounded-xl p-2 flex flex-col items-center hover:border-red-300 transition-all';
+                    card.dataset.pageIndex = i - 1;
+                    card.onclick = () => toggleRemovePage(card, i - 1);
+
+                    const overlay = document.createElement('div');
+                    overlay.className = 'remove-overlay hidden absolute inset-0 bg-red-600/20 rounded-xl flex items-center justify-center';
+                    overlay.innerHTML = `<div class="bg-red-600 text-white rounded-full p-2 shadow-md"><i data-lucide="trash-2" class="w-5 h-5"></i></div>`;
+
+                    card.appendChild(canvas);
+                    card.appendChild(overlay);
+
+                    const label = document.createElement('span');
+                    label.className = 'text-xs font-semibold text-slate-600 mt-2';
+                    label.textContent = `Hal. ${i}`;
+                    card.appendChild(label);
+
+                    grid.appendChild(card);
+                }
+
+                lucide.createIcons();
+                document.getElementById('removeDropZone').classList.add('hidden');
+                document.getElementById('removeWorkspace').classList.remove('hidden');
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal memuat pratinjau PDF.', 'error');
+            } finally {
+                hideLoading();
+            }
+        });
+
+        function toggleRemovePage(card, index) {
+            const overlay = card.querySelector('.remove-overlay');
+            if (removeSelectedPages.has(index)) {
+                removeSelectedPages.delete(index);
+                overlay.classList.add('hidden');
+                card.classList.remove('border-red-500');
+                card.classList.add('border-slate-200');
+            } else {
+                removeSelectedPages.add(index);
+                overlay.classList.remove('hidden');
+                card.classList.remove('border-slate-200');
+                card.classList.add('border-red-500');
+            }
+            document.getElementById('removeSelectedCount').textContent = removeSelectedPages.size;
+        }
+
+        function resetRemove() {
+            removeFileData = null;
+            removeSelectedPages.clear();
+            document.getElementById('removeDropZone').classList.remove('hidden');
+            document.getElementById('removeWorkspace').classList.add('hidden');
+        }
+
+        async function processRemove() {
+            if (!removeFileData) return;
+            if (removeSelectedPages.size === 0) {
+                showToast('Pilih minimal 1 halaman yang ingin dihapus.', 'error');
+                return;
+            }
+            if (removeSelectedPages.size >= removeFileData.total) {
+                showToast('Tidak dapat menghapus semua halaman dari PDF.', 'error');
+                return;
+            }
+
+            try {
+                showLoading('Menghapus halaman terpilih...');
+                const srcPdf = await PDFLib.PDFDocument.load(removeFileData.buffer);
+                const newPdf = await PDFLib.PDFDocument.create();
+
+                const keepIndices = [];
+                for (let i = 0; i < removeFileData.total; i++) {
+                    if (!removeSelectedPages.has(i)) keepIndices.push(i);
+                }
+
+                const copiedPages = await newPdf.copyPages(srcPdf, keepIndices);
+                copiedPages.forEach(p => newPdf.addPage(p));
+
+                const bytes = await newPdf.save();
+                downloadFile(bytes, `Cleaned_${removeFileData.name}`);
+                showToast(`${removeSelectedPages.size} halaman berhasil dihapus!`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal menghapus halaman PDF.', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+    </script>
+</body>
+</html>
