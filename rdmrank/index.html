@@ -1028,15 +1028,38 @@
             const mr = (parseFloat(document.getElementById('margin-right').value) || 1.5) * 10;
 
             const jsPdfFormat = size === 'F4' ? [215, 330] : size.toLowerCase();
-            const originalPadding = element.style.padding;
-            const originalShadow = element.style.boxShadow;
-            const originalWidth = element.style.width;
             const contentWidthMm = Math.max(100, dims.w - ml - mr);
+            const contentWidthPx = Math.round(contentWidthMm * 3.7795275591);
 
-            // Kunci lebar konten ke area cetak efektif agar tidak terpotong di sisi kanan PDF
-            element.style.padding = '0';
-            element.style.boxShadow = 'none';
-            element.style.width = `${contentWidthMm}mm`;
+            // Buat kontainer offscreen agar Live Preview tidak berubah & html2canvas mendapat lebar pasti
+            const exportHost = document.createElement('div');
+            exportHost.style.position = 'fixed';
+            exportHost.style.left = '-10000px';
+            exportHost.style.top = '0';
+            exportHost.style.width = `${contentWidthPx}px`;
+            exportHost.style.background = '#ffffff';
+            exportHost.style.zIndex = '-1';
+
+            const clone = element.cloneNode(true);
+            clone.id = 'print-area-export';
+            clone.style.width = `${contentWidthPx}px`;
+            clone.style.minWidth = `${contentWidthPx}px`;
+            clone.style.maxWidth = `${contentWidthPx}px`;
+            clone.style.minHeight = 'auto';
+            clone.style.padding = '0';
+            clone.style.margin = '0';
+            clone.style.boxShadow = 'none';
+            clone.style.borderRadius = '0';
+            clone.style.boxSizing = 'border-box';
+
+            // Pastikan tabel di dalam clone juga terkunci lebarnya
+            clone.querySelectorAll('table').forEach(tbl => {
+                tbl.style.width = '100%';
+                tbl.style.maxWidth = '100%';
+            });
+
+            exportHost.appendChild(clone);
+            document.body.appendChild(exportHost);
 
             const opt = {
                 margin: [mt, mr, mb, ml],
@@ -1045,24 +1068,29 @@
                 html2canvas: {
                     scale: 2,
                     useCORS: true,
+                    logging: false,
+                    scrollX: 0,
                     scrollY: 0,
-                    windowWidth: Math.ceil(contentWidthMm * 3.78)
+                    width: contentWidthPx,
+                    windowWidth: contentWidthPx
                 },
                 jsPDF: { unit: 'mm', format: jsPdfFormat, orientation: orient },
                 pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.sig-block'] }
             };
 
+            const cleanup = () => {
+                if (exportHost && exportHost.parentNode) {
+                    exportHost.parentNode.removeChild(exportHost);
+                }
+            };
+
             showToast('Menyiapkan file PDF...');
-            html2pdf().set(opt).from(element).save().then(() => {
-                element.style.padding = originalPadding;
-                element.style.boxShadow = originalShadow;
-                element.style.width = originalWidth;
+            html2pdf().set(opt).from(clone).save().then(() => {
+                cleanup();
                 showToast('PDF berhasil diunduh!');
             }).catch(err => {
                 console.error(err);
-                element.style.padding = originalPadding;
-                element.style.boxShadow = originalShadow;
-                element.style.width = originalWidth;
+                cleanup();
                 showToast('Gagal membuat PDF.');
             });
         }
