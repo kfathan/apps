@@ -161,9 +161,18 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none}inpu
   showToast('Pengaturan QR dikembalikan ke default.');
  });
  download.addEventListener('click',()=>{
-  if(!qr)return;const canvas=qrTarget.querySelector('canvas');const img=qrTarget.querySelector('img');let url;
-  if(canvas)url=canvas.toDataURL('image/png');else if(img&&img.src)url=img.src;else{showToast('QR Code belum siap.');return}
-  const a=document.createElement('a');a.href=url;a.download='qr-code.png';document.body.appendChild(a);a.click();a.remove();
+  if(!qr)return;const src=qrTarget.querySelector('canvas'),img=qrTarget.querySelector('img');
+  const source=src&&src.width?src:img;if(!source){showToast('QR Code belum siap.');return}
+  const size=source.width||source.naturalWidth,pad=Math.round(size*.1),c=document.createElement('canvas');
+  c.width=c.height=size+pad*2;const x=c.getContext('2d');
+  x.fillStyle=document.getElementById('qrLight').value;x.fillRect(0,0,c.width,c.height);x.drawImage(source,pad,pad,size,size);
+  const bin=atob(c.toDataURL('image/png').split(',')[1]);
+  const blob=new Blob([Uint8Array.from(bin,ch=>ch.charCodeAt(0))],{type:'image/png'});
+  const save=()=>{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='qr-code.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);showToast('Tidak terunduh? Tekan lama gambar QR.')};
+  const file=typeof File==='function'?new File([blob],'qr-code.png',{type:'image/png'}):null;
+  if(file&&matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){
+   navigator.share({files:[file]}).catch(e=>{if(e.name!=='AbortError')save()});
+  }else save();
  });
  fields.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();generate()}});
 })();
