@@ -64,7 +64,7 @@ dialog input[type=color]{padding:4px}
 #mode:checked{background:var(--tint)}
 #mode:checked::after{transform:translateX(20px)}
 #mode:focus-visible{outline:3px solid var(--tint);outline-offset:2px}
-body:not(.admin) #add,body:not(.admin) #copy,body:not(.admin) .row .tb{display:none}
+body:not(.admin) #add,body:not(.admin) .row .tb{display:none}
 #del{width:100%;background:var(--card);border-radius:10px;color:#FF3B30}
 .txt{flex:1;min-width:0}
 .txt b{display:block;font-size:17px;font-weight:400}
@@ -122,7 +122,6 @@ main{max-width:1024px;padding-left:32px;padding-right:32px}
 .tb{background:var(--glass);box-shadow:var(--edge);min-height:40px;padding:0 16px}
 .row .tb{margin-right:12px;min-height:34px}
 .grid .row .tb{margin:4px 0 0;padding:0 12px}
-#copy{margin:8px 0}
 .open{background:var(--fill);padding:6px 18px}
 .head{margin:8px 0 16px}
 #del{border-radius:999px;min-height:50px;color:#FF3B30}
@@ -190,7 +189,6 @@ input:not([type=range]):not([type=checkbox]){font-size:17px}
 <div class="list" id="appGrid"></div>
 <p class="note" id="note">Pilih aplikasi yang ingin Anda gunakan.</p>
 <label class="mode glassctl"><span>Bening</span><input type="range" id="alpha" min="30" max="95" value="60" aria-label="Kepekatan kaca"><span>Pekat</span></label>
-<button class="tb" id="copy">Salin kode daftar</button>
 <p class="note">&copy; 2026 Koleksi Aplikasi Saya</p>
 </main>
 <dialog id="help" aria-labelledby="helpTitle"><form method="dialog">
@@ -385,12 +383,6 @@ document.getElementById('add').addEventListener('click', () => openEditor(-1));
 grid.addEventListener('click', e => {
     const b = e.target.closest('button[data-i]');
     if (b) openEditor(Number(b.dataset.i));
-});
-document.getElementById('copy').addEventListener('click', e => {
-    const code = 'const myApps = ' + JSON.stringify(myApps, null, 4) + ';';
-    navigator.clipboard.writeText(code)
-        .then(() => e.target.textContent = 'Kode tersalin')
-        .catch(() => prompt('Salin kode ini:', JSON.stringify(myApps)));
 });
 const alpha = document.getElementById('alpha');
 const setAlpha = v => document.documentElement.style.setProperty('--a', v / 100);
